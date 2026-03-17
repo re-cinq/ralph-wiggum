@@ -205,3 +205,23 @@ Markdown is converted to Jira wiki markup:
 ### Re-running
 
 Files with existing `issue_key` will be updated instead of duplicated.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and PR guidelines.
+
+## Code of Conduct
+
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for reporting guidelines.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+MIT licensed. See [LICENSE](LICENSE).

@@ -1,7 +1,7 @@
 {
-  "name": "doc-loop",
+  "name": "ralph-wiggum",
   "version": "1.0.0",
-  "description": "Iterative documentation generation with Claude CLI",
+  "description": "Run Claude Code in a loop for long-running jobs",
   "main": "run-loop.js",
   "scripts": {
     "start": "node run-loop.js",
@@ -23,10 +23,20 @@
     "typescript": "^5.3.0"
   },
   "keywords": [
-    "documentation",
     "claude",
-    "automation"
+    "automation",
+    "tui",
+    "jira",
+    "jobs"
   ],
-  "author": "",
-  "license": "MIT"
+  "author": "RE-CINQ",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/re-cinq/ralph-wiggum.git"
+  },
+  "bugs": {
+    "url": "https://github.com/re-cinq/ralph-wiggum/issues"
+  },
+  "homepage": "https://github.com/re-cinq/ralph-wiggum#readme"
 }
