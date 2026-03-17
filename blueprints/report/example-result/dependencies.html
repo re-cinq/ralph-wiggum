@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Dependencies</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .deps-container { display: flex; height: calc(100vh - 70px); }
+        .deps-sidebar {
+            width: 280px; background: var(--color-card-bg);
+            border-right: 1px solid var(--color-border);
+            padding: 20px; overflow-y: auto;
+        }
+        .deps-sidebar h3 {
+            font-size: 12px; color: var(--color-text-secondary); text-transform: uppercase;
+            letter-spacing: 1px; margin-bottom: 15px;
+        }
+        .category-item {
+            display: flex; align-items: center; padding: 10px 0;
+            cursor: pointer; border-bottom: 1px solid var(--color-border);
+            color: var(--color-text);
+        }
+        .category-item:hover { opacity: 0.8; }
+        .category-color { width: 12px; height: 12px; border-radius: 3px; margin-right: 10px; }
+        .category-label { font-size: 12px; flex: 1; }
+        .category-count {
+            background: var(--color-hover); padding: 2px 8px;
+            border-radius: 10px; font-size: 10px; color: var(--color-button);
+        }
+        .stats { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--color-border); }
+        .stat-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 11px; color: var(--color-text); }
+        .stat-value { color: var(--color-button); font-weight: 600; }
+        #graph { flex: 1; overflow: hidden; background: var(--color-bg); }
+        .node circle { stroke: var(--color-bg); stroke-width: 1.5px; cursor: pointer; }
+        .node:hover circle { stroke-width: 3px; filter: brightness(1.2); }
+        .node text { font-size: 9px; fill: var(--color-text); pointer-events: none; }
+        .link { stroke: var(--color-border); stroke-width: 1px; }
+        .link.highlighted { stroke: var(--color-primary); stroke-width: 2px; opacity: 0.5; }
+        .tooltip {
+            position: absolute; background: var(--color-card-bg);
+            border: 1px solid var(--color-border); border-radius: 8px;
+            padding: 12px; max-width: 280px; pointer-events: none;
+            z-index: 1000; opacity: 0; transition: opacity 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .tooltip.visible { opacity: 1; }
+        .tooltip h4 { font-size: 13px; color: var(--color-primary); margin-bottom: 6px; }
+        .tooltip p { font-size: 11px; color: var(--color-text-secondary); margin: 3px 0; }
+        .tooltip code { background: var(--color-hover); padding: 1px 5px; border-radius: 3px; font-size: 10px; color: var(--color-text); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>NPM Dependencies</h1>
+            <p>85+ packages organized by category with usage relationships</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="deps-container">
+        <div class="deps-sidebar">
+            <h3>Package Categories</h3>
+            <div id="categories"></div>
+            <div class="stats">
+                <h3>Statistics</h3>
+                <div class="stat-row"><span>Total Packages</span><span class="stat-value">85</span></div>
+                <div class="stat-row"><span>Categories</span><span class="stat-value">10</span></div>
+                <div class="stat-row"><span>Core Dependencies</span><span class="stat-value">12</span></div>
+                <div class="stat-row"><span>Dev Dependencies</span><span class="stat-value">28</span></div>
+            </div>
+        </div>
+        <div id="graph"></div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const categories = {
+            'Core': { color: '#f00046', packages: [
+                { name: 'react', version: '18.3.1', size: 40, desc: 'UI framework' },
+                { name: 'react-dom', version: '18.3.1', size: 35, desc: 'DOM renderer' },
+                { name: 'typescript', version: '5.4.5', size: 30, desc: 'Type system' },
+                { name: 'vite', version: '5.x', size: 25, desc: 'Build tool' }
+            ]},
+            'State': { color: '#0a93ed', packages: [
+                { name: '@reduxjs/toolkit', version: '1.9.7', size: 35, desc: 'State management' },
+                { name: '@tanstack/react-query', version: '5.37.1', size: 35, desc: 'Server state' },
+                { name: 'immer', version: '9.0.21', size: 20, desc: 'Immutable updates' },
+                { name: 'redux-persist', version: '6.x', size: 18, desc: 'State persistence' }
+            ]},
+            'UI': { color: '#3cc86b', packages: [
+                { name: 'antd', version: '5.24.5', size: 40, desc: '200+ components' },
+                { name: 'styled-components', version: '6.1.17', size: 28, desc: 'CSS-in-JS' },
+                { name: 'react-spring', version: '9.7.1', size: 22, desc: 'Animations' },
+                { name: 'lottie-react', version: '2.4.0', size: 18, desc: 'Lottie animations' },
+                { name: 'classnames', version: '2.5.1', size: 12, desc: 'Class utility' }
+            ]},
+            'Maps': { color: '#0064b4', packages: [
+                { name: 'mapbox-gl', version: '3.3.0', size: 35, desc: 'Map renderer' },
+                { name: 'react-map-gl', version: '7.1.7', size: 28, desc: 'React wrapper' },
+                { name: 'deck.gl', version: '8.9.4', size: 30, desc: 'WebGL layers' },
+                { name: '@nebula.gl/layers', version: '1.0.4', size: 22, desc: 'Edit layers' },
+                { name: '@turf/turf', version: '6.5.0', size: 25, desc: 'Geospatial' },
+                { name: 'geolib', version: '3.3.1', size: 18, desc: 'Geo calculations' },
+                { name: 'ngeohash', version: '0.6.3', size: 12, desc: 'Geohashing' }
+            ]},
+            'Forms': { color: '#ffbf00', packages: [
+                { name: 'formik', version: '2.1.4', size: 28, desc: 'Form state' },
+                { name: 'yup', version: '0.32.9', size: 22, desc: 'Schema validation' },
+                { name: 'zod', version: '3.21.4', size: 24, desc: 'Type-safe validation' },
+                { name: 'react-select', version: '5.7.2', size: 20, desc: 'Select component' },
+                { name: 'react-phone-number-input', version: '3.4.1', size: 16, desc: 'Phone input' }
+            ]},
+            'Charts': { color: '#438a7e', packages: [
+                { name: 'echarts', version: '5.5.0', size: 32, desc: 'Charting library' },
+                { name: 'echarts-for-react', version: '3.x', size: 18, desc: 'React wrapper' },
+                { name: 'recharts', version: '2.5.0', size: 25, desc: 'React charts' },
+                { name: 'papaparse', version: '5.4.1', size: 15, desc: 'CSV parsing' }
+            ]},
+            'DnD': { color: '#40a2ff', packages: [
+                { name: 'react-dnd', version: '11.1.3', size: 22, desc: 'Drag and drop' },
+                { name: '@dnd-kit/core', version: '6.x', size: 20, desc: 'DnD toolkit' },
+                { name: '@dnd-kit/sortable', version: '7.x', size: 18, desc: 'Sortable lists' }
+            ]},
+            'Editor': { color: '#438a7e', packages: [
+                { name: 'lexical', version: '0.12.6', size: 28, desc: 'Text editor' },
+                { name: '@lexical/react', version: '0.12.6', size: 22, desc: 'React bindings' },
+                { name: 'react-markdown', version: '10.1.0', size: 18, desc: 'Markdown renderer' }
+            ]},
+            'Real-time': { color: '#ff8e23', packages: [
+                { name: 'socket.io-client', version: '4.7.5', size: 25, desc: 'WebSocket client' },
+                { name: 'talkjs', version: '0.14.5', size: 20, desc: 'Chat integration' }
+            ]},
+            'Analytics': { color: '#438a7e', packages: [
+                { name: '@sentry/react', version: '9.10.1', size: 22, desc: 'Error tracking' },
+                { name: '@piwikpro/react-piwik-pro', version: '2.1.0', size: 18, desc: 'Analytics' },
+                { name: '@unleash/proxy-client-react', version: '5.0.0', size: 16, desc: 'Feature flags' }
+            ]},
+            'Utils': { color: '#0a93ed', packages: [
+                { name: 'lodash', version: '4.17.21', size: 30, desc: '100+ utilities' },
+                { name: 'dayjs', version: '1.11.11', size: 20, desc: 'Date handling' },
+                { name: 'dompurify', version: '3.0.0', size: 16, desc: 'XSS protection' },
+                { name: 'deepdiff', version: '1.0.2', size: 12, desc: 'Object diff' }
+            ]}
+        };
+
+        // Build nodes and links
+        const nodes = [{ id: 'Sample', name: 'Sample App', category: 'root', size: 50, version: '', desc: 'Main application' }];
+        const links = [];
+
+        Object.entries(categories).forEach(([cat, data]) => {
+            // Category node
+            const catId = `cat-${cat}`;
+            nodes.push({ id: catId, name: cat, category: 'category', color: data.color, size: 35 });
+            links.push({ source: 'Sample', target: catId });
+
+            // Package nodes
+            data.packages.forEach(pkg => {
+                nodes.push({ id: pkg.name, ...pkg, category: cat, color: data.color });
+                links.push({ source: catId, target: pkg.name });
+            });
+        });
+
+        // Add inter-package dependencies
+        const deps = [
+            ['@tanstack/react-query', 'react'],
+            ['@reduxjs/toolkit', 'react'],
+            ['@reduxjs/toolkit', 'immer'],
+            ['antd', 'react'],
+            ['styled-components', 'react'],
+            ['formik', 'react'],
+            ['formik', 'yup'],
+            ['react-map-gl', 'mapbox-gl'],
+            ['deck.gl', 'mapbox-gl'],
+            ['echarts-for-react', 'echarts'],
+            ['@lexical/react', 'lexical'],
+            ['@dnd-kit/sortable', '@dnd-kit/core']
+        ];
+        deps.forEach(([source, target]) => {
+            if (nodes.find(n => n.id === source) && nodes.find(n => n.id === target)) {
+                links.push({ source, target, type: 'dependency' });
+            }
+        });
+
+        // Build legend
+        const catContainer = document.getElementById('categories');
+        Object.entries(categories).forEach(([name, data]) => {
+            const item = document.createElement('div');
+            item.className = 'category-item';
+            item.innerHTML = `
+                <div class="category-color" style="background: ${data.color}"></div>
+                <span class="category-label">${name}</span>
+                <span class="category-count">${data.packages.length}</span>
+            `;
+            item.onclick = () => highlightCategory(name);
+            catContainer.appendChild(item);
+        });
+
+        // Create visualization
+        const container = document.getElementById('graph');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        const svg = d3.select('#graph')
+            .append('svg')
+            .attr('width', width)
+            .attr('height', height);
+
+        const g = svg.append('g');
+
+        const zoom = d3.zoom()
+            .scaleExtent([0.3, 3])
+            .on('zoom', e => g.attr('transform', e.transform));
+        svg.call(zoom);
+
+        const simulation = d3.forceSimulation(nodes)
+            .force('link', d3.forceLink(links).id(d => d.id).distance(80))
+            .force('charge', d3.forceManyBody().strength(-200))
+            .force('center', d3.forceCenter(width / 2, height / 2))
+            .force('collision', d3.forceCollide().radius(d => (d.size || 15) + 5));
+
+        const link = g.append('g')
+            .selectAll('line')
+            .data(links)
+            .enter()
+            .append('line')
+            .attr('class', d => `link ${d.type || ''}`)
+            .attr('stroke-dasharray', d => d.type === 'dependency' ? '4,4' : null);
+
+        const node = g.append('g')
+            .selectAll('.node')
+            .data(nodes)
+            .enter()
+            .append('g')
+            .attr('class', 'node')
+            .call(d3.drag()
+                .on('start', dragstarted)
+                .on('drag', dragged)
+                .on('end', dragended));
+
+        node.append('circle')
+            .attr('r', d => d.size || 15)
+            .attr('fill', d => d.id === 'Sample' ? '#0a93ed' : (d.color || '#666'));
+
+        node.append('text')
+            .attr('dy', d => (d.size || 15) + 12)
+            .attr('text-anchor', 'middle')
+            .text(d => d.name);
+
+        const tooltip = document.getElementById('tooltip');
+
+        node.on('mouseover', function(event, d) {
+            if (d.category === 'category') return;
+            tooltip.innerHTML = `
+                <h4>${d.name}</h4>
+                ${d.version ? `<p><code>${d.version}</code></p>` : ''}
+                ${d.desc ? `<p>${d.desc}</p>` : ''}
+                <p>Category: ${d.category}</p>
+            `;
+            tooltip.style.left = (event.pageX + 10) + 'px';
+            tooltip.style.top = (event.pageY + 10) + 'px';
+            tooltip.classList.add('visible');
+
+            link.classed('highlighted', l => l.source.id === d.id || l.target.id === d.id);
+        });
+
+        node.on('mouseout', function() {
+            tooltip.classList.remove('visible');
+            link.classed('highlighted', false);
+        });
+
+        simulation.on('tick', () => {
+            link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+                .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+            node.attr('transform', d => `translate(${d.x},${d.y})`);
+        });
+
+        function dragstarted(event) {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            event.subject.fx = event.subject.x;
+            event.subject.fy = event.subject.y;
+        }
+        function dragged(event) {
+            event.subject.fx = event.x;
+            event.subject.fy = event.y;
+        }
+        function dragended(event) {
+            if (!event.active) simulation.alphaTarget(0);
+            event.subject.fx = null;
+            event.subject.fy = null;
+        }
+
+        function highlightCategory(cat) {
+            node.style('opacity', d => d.category === cat || d.category === 'category' || d.id === 'Sample' ? 1 : 0.2);
+            link.style('opacity', l => {
+                const s = typeof l.source === 'object' ? l.source : nodes.find(n => n.id === l.source);
+                const t = typeof l.target === 'object' ? l.target : nodes.find(n => n.id === l.target);
+                return s.category === cat || t.category === cat ? 1 : 0.1;
+            });
+            setTimeout(() => {
+                node.style('opacity', 1);
+                link.style('opacity', 1);
+            }, 3000);
+        }
+
+        svg.call(zoom.transform, d3.zoomIdentity.scale(0.9));
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

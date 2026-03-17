@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Route Structure</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .routes-container { display: flex; height: calc(100vh - 70px); }
+        .routes-sidebar {
+            width: 280px; background: var(--color-card-bg);
+            border-right: 1px solid var(--color-border);
+            padding: 20px; overflow-y: auto;
+        }
+        .routes-sidebar h3 {
+            font-size: 12px; color: var(--color-text-secondary); text-transform: uppercase;
+            letter-spacing: 1px; margin-bottom: 15px;
+        }
+        .legend-item { display: flex; align-items: center; padding: 8px 0; cursor: pointer; color: var(--color-text); }
+        .legend-item:hover { opacity: 0.8; }
+        .legend-color { width: 14px; height: 14px; border-radius: 3px; margin-right: 10px; }
+        .legend-label { font-size: 12px; flex: 1; }
+        .legend-count {
+            background: var(--color-hover); padding: 2px 8px;
+            border-radius: 10px; font-size: 10px; color: var(--color-button);
+        }
+        .stats { margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--color-border); }
+        .stat-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 12px; color: var(--color-text); }
+        .stat-value { color: var(--color-button); font-weight: 600; }
+        #tree { flex: 1; overflow: hidden; background: var(--color-bg); }
+        .node circle { stroke: var(--color-bg); stroke-width: 2px; cursor: pointer; transition: all 0.2s; }
+        .node:hover circle { filter: brightness(1.3); }
+        .node text { font-size: 10px; fill: var(--color-text); }
+        .link { fill: none; stroke: var(--color-border); stroke-width: 1.5px; }
+        .tooltip {
+            position: absolute; background: var(--color-card-bg);
+            border: 1px solid var(--color-border); border-radius: 8px;
+            padding: 12px; max-width: 280px; pointer-events: none;
+            z-index: 1000; opacity: 0; transition: opacity 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .tooltip.visible { opacity: 1; }
+        .tooltip h4 { font-size: 13px; color: var(--color-primary); margin-bottom: 6px; }
+        .tooltip p { font-size: 11px; color: var(--color-text-secondary); margin: 4px 0; }
+        .tooltip code { background: var(--color-hover); padding: 2px 6px; border-radius: 3px; font-size: 10px; color: var(--color-text); }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 9px; margin-left: 5px; }
+        .badge-protected { background: rgba(240, 0, 70, 0.2); color: #f00046; }
+        .badge-premium { background: rgba(255, 191, 0, 0.2); color: #ffbf00; }
+        .badge-admin { background: rgba(10, 147, 237, 0.2); color: #0a93ed; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Route Structure</h1>
+            <p>117 application routes organized by feature area</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="routes-container">
+        <div class="routes-sidebar">
+            <h3>Route Categories</h3>
+            <div id="legend"></div>
+            <div class="stats">
+                <h3>Statistics</h3>
+                <div class="stat-row"><span>Total Routes</span><span class="stat-value">117</span></div>
+                <div class="stat-row"><span>Protected Routes</span><span class="stat-value">89</span></div>
+                <div class="stat-row"><span>Premium Routes</span><span class="stat-value">24</span></div>
+                <div class="stat-row"><span>Admin Routes</span><span class="stat-value">26</span></div>
+                <div class="stat-row"><span>Max Depth</span><span class="stat-value">4</span></div>
+            </div>
+        </div>
+        <div id="tree"></div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const routeData = {
+            name: "App",
+            children: [
+                {
+                    name: "Auth",
+                    color: "#f00046",
+                    children: [
+                        { name: "Login", path: "/login", protected: false },
+                        { name: "Signup", path: "/signup", protected: false },
+                        { name: "Verify Email", path: "/verify-email", protected: false },
+                        { name: "Password Reset", path: "/password-reset", protected: false },
+                        { name: "Set Password", path: "/set-password", protected: false },
+                        { name: "Logout", path: "/logout", protected: true }
+                    ]
+                },
+                {
+                    name: "Dashboard",
+                    color: "#0a93ed",
+                    children: [
+                        { name: "Home", path: "/", protected: true },
+                        { name: "Notifications", path: "/notifications", protected: true }
+                    ]
+                },
+                {
+                    name: "Portfolio",
+                    color: "#3cc86b",
+                    children: [
+                        { name: "My Fleet", path: "/my-fleet", protected: true, premium: true,
+                            children: [
+                                { name: "Add Model", path: "/my-fleet/add" },
+                                { name: "Edit Model", path: "/my-fleet/:id/edit" },
+                                { name: "Model Details", path: "/my-fleet/:id" },
+                                { name: "Archive", path: "/my-fleet/archive" }
+                            ]
+                        },
+                        { name: "My Entityes", path: "/my-cargoes", protected: true, premium: true,
+                            children: [
+                                { name: "Add Entity", path: "/my-cargoes/add" },
+                                { name: "Edit Entity", path: "/my-cargoes/:id/edit" },
+                                { name: "Entity Details", path: "/my-cargoes/:id" },
+                                { name: "Archive", path: "/my-cargoes/archive" }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    name: "Market",
+                    color: "#0077b6",
+                    children: [
+                        { name: "Circular Inbox", path: "/circular-inbox", protected: true },
+                        { name: "Model Offers", path: "/circular-inbox/vessels" },
+                        { name: "Entity Offers", path: "/circular-inbox/cargoes" }
+                    ]
+                },
+                {
+                    name: "Databases",
+                    color: "#1abc9c",
+                    children: [
+                        { name: "Model Database", path: "/vessel-database", protected: true, premium: true },
+                        { name: "Model Details", path: "/vessel-database/:imo" },
+                        { name: "Port Database", path: "/ports", protected: true },
+                        { name: "Port Details", path: "/ports/:code" }
+                    ]
+                },
+                {
+                    name: "Projects",
+                    color: "#45b7d1",
+                    children: [
+                        { name: "Overview", path: "/projects", protected: true, premium: true },
+                        { name: "New Project", path: "/projects/new" },
+                        { name: "Project Details", path: "/projects/:id" },
+                        { name: "Calculations", path: "/projects/:id/calculations" }
+                    ]
+                },
+                {
+                    name: "Calculators",
+                    color: "#ffbf00",
+                    children: [
+                        { name: "Distance", path: "/calculator/distance", protected: true, premium: true },
+                        { name: "Voyage Charter", path: "/calculator/voyage-charter", protected: true, premium: true,
+                            children: [
+                                { name: "New", path: "/calculator/voyage-charter/new" },
+                                { name: "Edit", path: "/calculator/voyage-charter/:id" }
+                            ]
+                        },
+                        { name: "Time Charter", path: "/calculator/time-charter", protected: true, premium: true },
+                        { name: "Multi Calc", path: "/multi-calc", protected: true, premium: true }
+                    ]
+                },
+                {
+                    name: "Negotiations",
+                    color: "#ff8e23",
+                    children: [
+                        { name: "Overview", path: "/negotiations", protected: true, premium: true },
+                        { name: "Create", path: "/negotiations/create" },
+                        { name: "Details", path: "/negotiations/:id" },
+                        { name: "Tutorial", path: "/negotiations/tutorial" },
+                        { name: "Templates", path: "/negotiations/templates" }
+                    ]
+                },
+                {
+                    name: "Fixtures",
+                    color: "#00bcd4",
+                    children: [
+                        { name: "List", path: "/fixtures", protected: true, premium: true },
+                        { name: "Add", path: "/fixtures/add" },
+                        { name: "Details", path: "/fixtures/:id" },
+                        { name: "Edit", path: "/fixtures/:id/edit" }
+                    ]
+                },
+                {
+                    name: "Analytics",
+                    color: "#607d8b",
+                    children: [
+                        { name: "Circular Stats", path: "/analytics/circular-stats", protected: true, premium: true },
+                        { name: "Competitors", path: "/analytics/potential-competitors", protected: true, premium: true },
+                        { name: "Spotifind", path: "/spotifind", protected: true, premium: true }
+                    ]
+                },
+                {
+                    name: "Search",
+                    color: "#5a8a9a",
+                    children: [
+                        { name: "Global Search", path: "/search", protected: true },
+                        { name: "Results", path: "/search/:term" }
+                    ]
+                },
+                {
+                    name: "Settings",
+                    color: "#45b7d1",
+                    children: [
+                        { name: "User Account", path: "/user-account", protected: true,
+                            children: [
+                                { name: "Profile", path: "/user-account/profile" },
+                                { name: "Picture", path: "/user-account/picture" },
+                                { name: "Timezone", path: "/user-account/timezone" },
+                                { name: "Segments", path: "/user-account/segments" }
+                            ]
+                        },
+                        { name: "Company", path: "/company/:id", protected: true,
+                            children: [
+                                { name: "General", path: "/company/:id/settings" },
+                                { name: "Users", path: "/company/:id/users" },
+                                { name: "Workspaces", path: "/company/:id/workspaces" },
+                                { name: "Tags", path: "/company/:id/tags" },
+                                { name: "API", path: "/company/:id/api" }
+                            ]
+                        },
+                        { name: "Subscription", path: "/subscription", protected: true },
+                        { name: "Contacts", path: "/contacts", protected: true }
+                    ]
+                },
+                {
+                    name: "Help",
+                    color: "#2ecc71",
+                    children: [
+                        { name: "Help Center", path: "/help-center", protected: true },
+                        { name: "Market Import", path: "/help-center/market-import" },
+                        { name: "Article", path: "/help-center/:slug" }
+                    ]
+                },
+                {
+                    name: "Admin",
+                    color: "#0064b4",
+                    admin: true,
+                    children: [
+                        { name: "Companies", path: "/backend/companies", admin: true },
+                        { name: "Users", path: "/backend/users", admin: true },
+                        { name: "Contracts", path: "/backend/contracts", admin: true },
+                        { name: "Ports", path: "/backend/ports", admin: true },
+                        { name: "Trading Areas", path: "/backend/trading-areas", admin: true },
+                        { name: "Negotiations", path: "/backend/negotiations", admin: true },
+                        { name: "Parser Monitor", path: "/backend/parser-monitor", admin: true },
+                        { name: "News", path: "/backend/news", admin: true }
+                    ]
+                }
+            ]
+        };
+
+        const categories = {};
+        routeData.children.forEach(cat => {
+            categories[cat.name] = { color: cat.color, count: countRoutes(cat) };
+        });
+
+        function countRoutes(node) {
+            let count = node.path ? 1 : 0;
+            if (node.children) {
+                node.children.forEach(child => count += countRoutes(child));
+            }
+            return count;
+        }
+
+        // Build legend
+        const legend = document.getElementById('legend');
+        Object.entries(categories).forEach(([name, data]) => {
+            const item = document.createElement('div');
+            item.className = 'legend-item';
+            item.innerHTML = `
+                <div class="legend-color" style="background: ${data.color}"></div>
+                <span class="legend-label">${name}</span>
+                <span class="legend-count">${data.count}</span>
+            `;
+            legend.appendChild(item);
+        });
+
+        // Create tree
+        const container = document.getElementById('tree');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        const svg = d3.select('#tree')
+            .append('svg')
+            .attr('width', width)
+            .attr('height', height);
+
+        const g = svg.append('g').attr('transform', 'translate(80, 0)');
+
+        const zoom = d3.zoom()
+            .scaleExtent([0.3, 2])
+            .on('zoom', e => g.attr('transform', e.transform));
+        svg.call(zoom);
+
+        const root = d3.hierarchy(routeData);
+        const treeLayout = d3.tree().size([height - 100, width - 200]);
+        treeLayout(root);
+
+        // Links
+        g.selectAll('.link')
+            .data(root.links())
+            .enter()
+            .append('path')
+            .attr('class', 'link')
+            .attr('d', d3.linkHorizontal()
+                .x(d => d.y)
+                .y(d => d.x));
+
+        // Nodes
+        const node = g.selectAll('.node')
+            .data(root.descendants())
+            .enter()
+            .append('g')
+            .attr('class', 'node')
+            .attr('transform', d => `translate(${d.y},${d.x})`);
+
+        node.append('circle')
+            .attr('r', d => d.depth === 0 ? 12 : d.children ? 8 : 5)
+            .attr('fill', d => {
+                if (d.depth === 0) return '#0a93ed';
+                let n = d;
+                while (n.depth > 1) n = n.parent;
+                return n.data.color || '#666';
+            });
+
+        node.append('text')
+            .attr('dy', 3)
+            .attr('x', d => d.children ? -12 : 10)
+            .attr('text-anchor', d => d.children ? 'end' : 'start')
+            .text(d => d.data.name);
+
+        // Tooltip
+        const tooltip = document.getElementById('tooltip');
+        node.on('mouseover', function(event, d) {
+            if (!d.data.path && d.depth > 0) return;
+            let badges = '';
+            if (d.data.protected) badges += '<span class="badge badge-protected">Protected</span>';
+            if (d.data.premium) badges += '<span class="badge badge-premium">Premium</span>';
+            if (d.data.admin) badges += '<span class="badge badge-admin">Admin</span>';
+
+            tooltip.innerHTML = `
+                <h4>${d.data.name} ${badges}</h4>
+                ${d.data.path ? `<p><code>${d.data.path}</code></p>` : ''}
+                <p>Depth: ${d.depth} | Children: ${d.children ? d.children.length : 0}</p>
+            `;
+            tooltip.style.left = (event.pageX + 10) + 'px';
+            tooltip.style.top = (event.pageY + 10) + 'px';
+            tooltip.classList.add('visible');
+        });
+
+        node.on('mouseout', () => tooltip.classList.remove('visible'));
+
+        svg.call(zoom.transform, d3.zoomIdentity.translate(80, 50).scale(0.9));
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

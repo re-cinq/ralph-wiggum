@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - User Journeys</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .journeys-container { display: flex; height: calc(100vh - 70px); }
+        .journeys-sidebar {
+            width: 300px; background: var(--color-card-bg);
+            border-right: 1px solid var(--color-border);
+            padding: 20px; overflow-y: auto;
+        }
+        .journeys-sidebar h3 {
+            font-size: 12px; color: var(--color-text-secondary); text-transform: uppercase;
+            letter-spacing: 1px; margin-bottom: 15px;
+        }
+        .journey-card {
+            background: var(--color-hover);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .journey-card:hover, .journey-card.active {
+            background: var(--color-primary-bg);
+            border-color: var(--color-primary);
+        }
+        .journey-card h4 { font-size: 13px; margin-bottom: 5px; color: var(--color-text); }
+        .journey-card p { font-size: 11px; color: var(--color-text-secondary); line-height: 1.4; }
+        .journey-steps {
+            display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px;
+        }
+        .journey-step {
+            font-size: 9px; padding: 2px 6px;
+            background: var(--color-primary-bg);
+            color: var(--color-primary); border-radius: 3px;
+        }
+        #sankey { flex: 1; overflow: hidden; background: var(--color-bg); }
+        .node rect { fill-opacity: 0.9; stroke: var(--color-bg); stroke-width: 1px; cursor: pointer; }
+        .node text { font-size: 11px; fill: var(--color-text); pointer-events: none; }
+        .link { fill: none; stroke-opacity: 0.3; }
+        .link:hover { stroke-opacity: 0.6; }
+        .tooltip {
+            position: absolute; background: var(--color-card-bg);
+            border: 1px solid var(--color-border); border-radius: 8px;
+            padding: 12px; max-width: 250px; pointer-events: none;
+            z-index: 1000; opacity: 0; transition: opacity 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .tooltip.visible { opacity: 1; }
+        .tooltip h4 { font-size: 13px; color: var(--color-primary); margin-bottom: 6px; }
+        .tooltip p { font-size: 11px; color: var(--color-text-secondary); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>User Journeys</h1>
+            <p>Flow visualization of main user paths through the platform</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="journeys-container">
+        <div class="journeys-sidebar">
+            <h3>User Personas</h3>
+            <div class="journey-card active" onclick="showJourney('shipowner')">
+                <h4>Ship Owner / Operator</h4>
+                <p>Finding cargo for vessels, calculating voyage economics, negotiating fixtures</p>
+                <div class="journey-steps">
+                    <span class="journey-step">My Fleet</span>
+                    <span class="journey-step">Circular Inbox</span>
+                    <span class="journey-step">Projects</span>
+                    <span class="journey-step">Voyage Calc</span>
+                    <span class="journey-step">Negotiations</span>
+                </div>
+            </div>
+            <div class="journey-card" onclick="showJourney('charterer')">
+                <h4>Entity Owner / Admin</h4>
+                <p>Finding vessels for cargo, analyzing competition, securing charter</p>
+                <div class="journey-steps">
+                    <span class="journey-step">My Entityes</span>
+                    <span class="journey-step">Model DB</span>
+                    <span class="journey-step">Competitors</span>
+                    <span class="journey-step">Multi Calc</span>
+                    <span class="journey-step">Fixtures</span>
+                </div>
+            </div>
+            <div class="journey-card" onclick="showJourney('broker')">
+                <h4>Ship Manager</h4>
+                <p>Matching vessels with cargoes, market analysis, facilitating deals</p>
+                <div class="journey-steps">
+                    <span class="journey-step">Circular Inbox</span>
+                    <span class="journey-step">Circular Stats</span>
+                    <span class="journey-step">Spotifind</span>
+                    <span class="journey-step">Projects</span>
+                    <span class="journey-step">Negotiations</span>
+                </div>
+            </div>
+            <div class="journey-card" onclick="showJourney('analyst')">
+                <h4>Market Analyst</h4>
+                <p>Tracking market trends, analyzing circular data, generating reports</p>
+                <div class="journey-steps">
+                    <span class="journey-step">Circular Stats</span>
+                    <span class="journey-step">Competitors</span>
+                    <span class="journey-step">Export</span>
+                </div>
+            </div>
+            <div class="journey-card" onclick="showJourney('all')">
+                <h4>All Journeys Combined</h4>
+                <p>Complete view of all user flows through the platform</p>
+            </div>
+        </div>
+        <div id="sankey"></div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const journeys = {
+            shipowner: {
+                nodes: [
+                    { name: "Login", category: "auth" },
+                    { name: "Dashboard", category: "dashboard" },
+                    { name: "My Fleet", category: "portfolio" },
+                    { name: "Add Model", category: "portfolio" },
+                    { name: "Circular Inbox", category: "market" },
+                    { name: "Filter Entityes", category: "market" },
+                    { name: "Create Project", category: "project" },
+                    { name: "Add to Shortlist", category: "project" },
+                    { name: "Voyage Calculator", category: "calc" },
+                    { name: "Compare Options", category: "calc" },
+                    { name: "Create Negotiation", category: "nego" },
+                    { name: "Exchange Rounds", category: "nego" },
+                    { name: "Create Fixture", category: "fixture" },
+                    { name: "Track Performance", category: "fixture" }
+                ],
+                links: [
+                    { source: 0, target: 1, value: 100 },
+                    { source: 1, target: 2, value: 80 },
+                    { source: 2, target: 3, value: 30 },
+                    { source: 2, target: 4, value: 70 },
+                    { source: 1, target: 4, value: 20 },
+                    { source: 4, target: 5, value: 85 },
+                    { source: 5, target: 6, value: 60 },
+                    { source: 6, target: 7, value: 55 },
+                    { source: 7, target: 8, value: 50 },
+                    { source: 8, target: 9, value: 45 },
+                    { source: 9, target: 10, value: 35 },
+                    { source: 10, target: 11, value: 30 },
+                    { source: 11, target: 12, value: 25 },
+                    { source: 12, target: 13, value: 20 }
+                ]
+            },
+            charterer: {
+                nodes: [
+                    { name: "Login", category: "auth" },
+                    { name: "Dashboard", category: "dashboard" },
+                    { name: "My Entityes", category: "portfolio" },
+                    { name: "Add Entity", category: "portfolio" },
+                    { name: "Model Database", category: "database" },
+                    { name: "Apply Filters", category: "database" },
+                    { name: "Competitors", category: "analytics" },
+                    { name: "Create Project", category: "project" },
+                    { name: "Rate Models", category: "project" },
+                    { name: "Multi Calculator", category: "calc" },
+                    { name: "Select Best", category: "calc" },
+                    { name: "Create Negotiation", category: "nego" },
+                    { name: "Create Fixture", category: "fixture" }
+                ],
+                links: [
+                    { source: 0, target: 1, value: 100 },
+                    { source: 1, target: 2, value: 70 },
+                    { source: 2, target: 3, value: 40 },
+                    { source: 2, target: 4, value: 60 },
+                    { source: 1, target: 4, value: 30 },
+                    { source: 4, target: 5, value: 80 },
+                    { source: 5, target: 6, value: 50 },
+                    { source: 5, target: 7, value: 60 },
+                    { source: 6, target: 7, value: 40 },
+                    { source: 7, target: 8, value: 55 },
+                    { source: 8, target: 9, value: 50 },
+                    { source: 9, target: 10, value: 45 },
+                    { source: 10, target: 11, value: 35 },
+                    { source: 11, target: 12, value: 25 }
+                ]
+            },
+            broker: {
+                nodes: [
+                    { name: "Login", category: "auth" },
+                    { name: "Circular Inbox", category: "market" },
+                    { name: "Model Offers", category: "market" },
+                    { name: "Entity Offers", category: "market" },
+                    { name: "Circular Stats", category: "analytics" },
+                    { name: "Spotifind", category: "analytics" },
+                    { name: "Match Opportunity", category: "analytics" },
+                    { name: "Create Project", category: "project" },
+                    { name: "Add Both Parties", category: "project" },
+                    { name: "Multi Calculator", category: "calc" },
+                    { name: "Create Negotiation", category: "nego" },
+                    { name: "Facilitate Rounds", category: "nego" },
+                    { name: "Track Fixture", category: "fixture" }
+                ],
+                links: [
+                    { source: 0, target: 1, value: 100 },
+                    { source: 1, target: 2, value: 50 },
+                    { source: 1, target: 3, value: 50 },
+                    { source: 2, target: 4, value: 40 },
+                    { source: 3, target: 4, value: 40 },
+                    { source: 4, target: 5, value: 60 },
+                    { source: 5, target: 6, value: 55 },
+                    { source: 6, target: 7, value: 50 },
+                    { source: 7, target: 8, value: 45 },
+                    { source: 8, target: 9, value: 40 },
+                    { source: 9, target: 10, value: 35 },
+                    { source: 10, target: 11, value: 30 },
+                    { source: 11, target: 12, value: 25 }
+                ]
+            },
+            analyst: {
+                nodes: [
+                    { name: "Login", category: "auth" },
+                    { name: "Dashboard", category: "dashboard" },
+                    { name: "Circular Inbox", category: "market" },
+                    { name: "Circular Stats", category: "analytics" },
+                    { name: "Time Series", category: "analytics" },
+                    { name: "Trading Areas", category: "analytics" },
+                    { name: "Competitors", category: "analytics" },
+                    { name: "Export Excel", category: "export" },
+                    { name: "Export PDF", category: "export" }
+                ],
+                links: [
+                    { source: 0, target: 1, value: 100 },
+                    { source: 1, target: 2, value: 60 },
+                    { source: 1, target: 3, value: 80 },
+                    { source: 2, target: 3, value: 50 },
+                    { source: 3, target: 4, value: 70 },
+                    { source: 3, target: 5, value: 60 },
+                    { source: 4, target: 6, value: 50 },
+                    { source: 5, target: 6, value: 40 },
+                    { source: 6, target: 7, value: 60 },
+                    { source: 4, target: 8, value: 30 },
+                    { source: 5, target: 8, value: 20 }
+                ]
+            },
+            all: {
+                nodes: [
+                    { name: "Login", category: "auth" },
+                    { name: "Dashboard", category: "dashboard" },
+                    { name: "My Fleet", category: "portfolio" },
+                    { name: "My Entityes", category: "portfolio" },
+                    { name: "Circular Inbox", category: "market" },
+                    { name: "Model Database", category: "database" },
+                    { name: "Port Database", category: "database" },
+                    { name: "Projects", category: "project" },
+                    { name: "Distance Calc", category: "calc" },
+                    { name: "Voyage Calc", category: "calc" },
+                    { name: "Multi Calc", category: "calc" },
+                    { name: "Circular Stats", category: "analytics" },
+                    { name: "Spotifind", category: "analytics" },
+                    { name: "Competitors", category: "analytics" },
+                    { name: "Negotiations", category: "nego" },
+                    { name: "Fixtures", category: "fixture" },
+                    { name: "Settings", category: "settings" },
+                    { name: "Export", category: "export" }
+                ],
+                links: [
+                    { source: 0, target: 1, value: 100 },
+                    { source: 1, target: 2, value: 25 },
+                    { source: 1, target: 3, value: 20 },
+                    { source: 1, target: 4, value: 35 },
+                    { source: 1, target: 5, value: 15 },
+                    { source: 1, target: 7, value: 10 },
+                    { source: 2, target: 4, value: 20 },
+                    { source: 3, target: 5, value: 15 },
+                    { source: 4, target: 7, value: 30 },
+                    { source: 4, target: 11, value: 25 },
+                    { source: 5, target: 7, value: 20 },
+                    { source: 5, target: 13, value: 15 },
+                    { source: 6, target: 8, value: 20 },
+                    { source: 7, target: 9, value: 35 },
+                    { source: 7, target: 10, value: 25 },
+                    { source: 8, target: 9, value: 15 },
+                    { source: 9, target: 14, value: 30 },
+                    { source: 10, target: 14, value: 20 },
+                    { source: 11, target: 12, value: 20 },
+                    { source: 12, target: 7, value: 15 },
+                    { source: 13, target: 7, value: 10 },
+                    { source: 14, target: 15, value: 35 },
+                    { source: 2, target: 17, value: 10 },
+                    { source: 3, target: 17, value: 8 },
+                    { source: 11, target: 17, value: 15 },
+                    { source: 1, target: 16, value: 5 }
+                ]
+            }
+        };
+
+        const categoryColors = {
+            auth: '#f00046',
+            dashboard: '#0a93ed',
+            portfolio: '#3cc86b',
+            market: '#0064b4',
+            database: '#438a7e',
+            project: '#40a2ff',
+            calc: '#ffbf00',
+            analytics: '#438a7e',
+            nego: '#ff8e23',
+            fixture: '#0a93ed',
+            settings: '#438a7e',
+            export: '#3cc86b'
+        };
+
+        let currentJourney = 'shipowner';
+
+        function showJourney(journey) {
+            currentJourney = journey;
+            document.querySelectorAll('.journey-card').forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            renderSankey(journeys[journey]);
+        }
+
+        function renderSankey(data) {
+            const container = document.getElementById('sankey');
+            container.innerHTML = '';
+
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            const margin = { top: 20, right: 150, bottom: 20, left: 20 };
+
+            const svg = d3.select('#sankey')
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height);
+
+            const sankey = d3.sankey()
+                .nodeWidth(20)
+                .nodePadding(15)
+                .extent([[margin.left, margin.top], [width - margin.right, height - margin.bottom]]);
+
+            const graph = sankey({
+                nodes: data.nodes.map(d => Object.assign({}, d)),
+                links: data.links.map(d => Object.assign({}, d))
+            });
+
+            // Links
+            svg.append('g')
+                .selectAll('path')
+                .data(graph.links)
+                .enter()
+                .append('path')
+                .attr('class', 'link')
+                .attr('d', d3.sankeyLinkHorizontal())
+                .attr('stroke', d => categoryColors[d.source.category])
+                .attr('stroke-width', d => Math.max(1, d.width))
+                .on('mouseover', function(event, d) {
+                    d3.select(this).attr('stroke-opacity', 0.6);
+                    showTooltip(event, `${d.source.name} → ${d.target.name}`, `Flow: ${d.value} users`);
+                })
+                .on('mouseout', function() {
+                    d3.select(this).attr('stroke-opacity', 0.3);
+                    hideTooltip();
+                });
+
+            // Nodes
+            const node = svg.append('g')
+                .selectAll('.node')
+                .data(graph.nodes)
+                .enter()
+                .append('g')
+                .attr('class', 'node');
+
+            node.append('rect')
+                .attr('x', d => d.x0)
+                .attr('y', d => d.y0)
+                .attr('height', d => d.y1 - d.y0)
+                .attr('width', d => d.x1 - d.x0)
+                .attr('fill', d => categoryColors[d.category])
+                .on('mouseover', function(event, d) {
+                    showTooltip(event, d.name, `Category: ${d.category}<br>Total flow: ${d.value}`);
+                })
+                .on('mouseout', hideTooltip);
+
+            node.append('text')
+                .attr('x', d => d.x1 + 6)
+                .attr('y', d => (d.y1 + d.y0) / 2)
+                .attr('dy', '0.35em')
+                .attr('text-anchor', 'start')
+                .text(d => d.name)
+                .filter(d => d.x0 > width / 2)
+                .attr('x', d => d.x0 - 6)
+                .attr('text-anchor', 'end');
+        }
+
+        const tooltip = document.getElementById('tooltip');
+        function showTooltip(event, title, content) {
+            tooltip.innerHTML = `<h4>${title}</h4><p>${content}</p>`;
+            tooltip.style.left = (event.pageX + 10) + 'px';
+            tooltip.style.top = (event.pageY + 10) + 'px';
+            tooltip.classList.add('visible');
+        }
+        function hideTooltip() { tooltip.classList.remove('visible'); }
+
+        renderSankey(journeys.shipowner);
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

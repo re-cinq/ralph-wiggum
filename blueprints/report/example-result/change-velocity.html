@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Change Velocity Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .main-container {
+            padding: 30px 40px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        .velocity-stats {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+        .stat-box {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--color-button);
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .stat-change {
+            font-size: 10px;
+            margin-top: 5px;
+            font-weight: 600;
+        }
+        .stat-up { color: #3cc86b; }
+        .stat-down { color: #f00046; }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border-light);
+            color: var(--color-text-primary);
+        }
+        .chart-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .chart-card h3 {
+            font-size: 14px;
+            margin-bottom: 20px;
+            color: var(--color-text-primary);
+        }
+        .chart-container {
+            height: 400px;
+        }
+        .chart-container-small {
+            height: 300px;
+        }
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        .velocity-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .filter-controls {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .filter-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--color-text-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+        .filter-toggle input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .filter-info {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            margin-top: 8px;
+            padding-left: 28px;
+        }
+        .velocity-table th {
+            background: var(--color-bg-card);
+            padding: 12px;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-text-secondary);
+            font-weight: 600;
+            border-bottom: 2px solid var(--color-border-light);
+        }
+        .velocity-table td {
+            padding: 10px 12px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--color-border-light);
+        }
+        .velocity-table tr:hover {
+            background: var(--color-bg-card-hover);
+        }
+        .file-path {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--color-text-primary);
+        }
+        .velocity-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .velocity-critical { background: #ffe6ed; color: #f00046; }
+        .velocity-high { background: #fff9e6; color: #d4a00f; }
+        .velocity-medium { background: #d8efff; color: #0064b4; }
+        .velocity-low { background: #e8f8ee; color: #3cc86b; }
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            gap: 16px;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--color-border-light);
+            border-top-color: var(--color-button);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-text {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+        .loading-subtext {
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            gap: 12px;
+            background: rgba(240, 0, 70, 0.05);
+            border: 1px solid rgba(240, 0, 70, 0.2);
+            border-radius: 12px;
+        }
+        .error-icon {
+            width: 48px;
+            height: 48px;
+            color: #f00046;
+        }
+        .error-text {
+            font-size: 14px;
+            color: #f00046;
+            font-weight: 500;
+        }
+        .error-details {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-align: center;
+            max-width: 400px;
+        }
+        .intro-section {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-sm);
+        }
+        .intro-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .intro-header svg {
+            width: 24px;
+            height: 24px;
+            color: var(--color-text-muted);
+        }
+        .intro-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            margin: 0;
+        }
+        .intro-text {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        .criteria-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .criteria-card {
+            background: var(--color-bg-card);
+            border-radius: 8px;
+            padding: 16px;
+            border-left: 4px solid;
+        }
+        .criteria-card.critical { border-left-color: #f00046; }
+        .criteria-card.high { border-left-color: #ff8e23; }
+        .criteria-card.medium { border-left-color: #0a93ed; }
+        .criteria-card.low { border-left-color: #3cc86b; }
+        .criteria-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .criteria-card.critical .criteria-title { color: #f00046; }
+        .criteria-card.high .criteria-title { color: #ff8e23; }
+        .criteria-card.medium .criteria-title { color: #0a93ed; }
+        .criteria-card.low .criteria-title { color: #3cc86b; }
+        .criteria-list {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+            margin: 0;
+            padding-left: 16px;
+        }
+        .criteria-list li {
+            margin-bottom: 4px;
+        }
+        .criteria-list li:last-child {
+            margin-bottom: 0;
+        }
+        .formula-note {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            background: var(--color-bg-card);
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 16px;
+            font-family: 'Courier New', monospace;
+        }
+        .formula-note code {
+            background: var(--color-border-light);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .layer-scores {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        @media (max-width: 900px) {
+            .layer-scores {
+                grid-template-columns: 1fr;
+            }
+        }
+        .layer-score-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+        .layer-score-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+        .layer-score-card.frontend::before { background: linear-gradient(90deg, #0a93ed, #40a2ff); }
+        .layer-score-card.node::before { background: linear-gradient(90deg, #3cc86b, #68d391); }
+        .layer-score-card.backend::before { background: linear-gradient(90deg, #4F5B93, #787CB5); }
+        .layer-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .layer-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .layer-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+        .layer-score-card.frontend .layer-icon { background: rgba(10, 147, 237, 0.1); color: #0a93ed; }
+        .layer-score-card.node .layer-icon { background: rgba(60, 200, 107, 0.1); color: #3cc86b; }
+        .layer-score-card.backend .layer-icon { background: rgba(79, 91, 147, 0.1); color: #4F5B93; }
+        .layer-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .layer-subtitle {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            margin-top: 2px;
+        }
+        .layer-score-value {
+            font-size: 48px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+        .layer-score-card.frontend .layer-score-value { color: #0a93ed; }
+        .layer-score-card.node .layer-score-value { color: #3cc86b; }
+        .layer-score-card.backend .layer-score-value { color: #4F5B93; }
+        .layer-score-label {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+        .layer-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid var(--color-border-light);
+        }
+        .layer-metric {
+            text-align: center;
+        }
+        .layer-metric-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--color-text-primary);
+        }
+        .layer-metric-label {
+            font-size: 10px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+        .layer-breakdown {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--color-border-light);
+        }
+        .layer-breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            padding: 4px 0;
+        }
+        .layer-breakdown-label {
+            color: var(--color-text-muted);
+        }
+        .layer-breakdown-value {
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Change Velocity Dashboard</h1>
+            <p>Generated from file_reports.csv analyzing change frequency and velocity trends (source code files only)</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="intro-section">
+            <div class="intro-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <h2>How Change Velocity is Calculated</h2>
+            </div>
+            <p class="intro-text">
+                Change velocity measures how frequently files are modified over time. It is calculated by dividing total changes by the file's age in months.
+                Higher velocity indicates more active development or potentially unstable code that requires frequent updates.
+            </p>
+            <div class="criteria-grid">
+                <div class="criteria-card critical">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        </svg>
+                        Critical Velocity (4+/mo)
+                    </div>
+                    <ul class="criteria-list">
+                        <li>4 or more changes per month on average</li>
+                        <li>Files changing almost weekly</li>
+                        <li>May indicate instability or ongoing issues</li>
+                    </ul>
+                </div>
+                <div class="criteria-card high">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        High Velocity (2-4/mo)
+                    </div>
+                    <ul class="criteria-list">
+                        <li>2 to 4 changes per month on average</li>
+                        <li>Files modified bi-weekly</li>
+                        <li>Active feature development or enhancements</li>
+                    </ul>
+                </div>
+                <div class="criteria-card medium">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        Medium Velocity (1-2/mo)
+                    </div>
+                    <ul class="criteria-list">
+                        <li>1 to 2 changes per month on average</li>
+                        <li>Regular maintenance cadence</li>
+                        <li>Healthy development pace</li>
+                    </ul>
+                </div>
+                <div class="criteria-card low">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        Low Velocity (&lt;1/mo)
+                    </div>
+                    <ul class="criteria-list">
+                        <li>Less than 1 change per month</li>
+                        <li>Stable, mature code</li>
+                        <li>May also indicate abandoned code</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="formula-note">
+                <strong>Velocity Formula:</strong> <code>Total Changes / File Age in Months</code> = changes per month
+            </div>
+        </div>
+
+        <div class="section-title">Velocity by Application Layer</div>
+        <div class="layer-scores" id="layerScores">
+            <div class="layer-score-card" style="grid-column: 1 / -1;">
+                <div class="loading-container" style="padding: 30px;">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Calculating layer velocities...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-controls">
+            <label class="filter-toggle">
+                <input type="checkbox" id="excludeMetadata" checked>
+                <span>Exclude metadata & generated files</span>
+            </label>
+            <div class="filter-info">
+                Excludes: CHANGELOG.md, .github-ci.yml, *-baseline.neon, *.lock, api-spec*.json, and other generated files
+            </div>
+        </div>
+
+        <div class="velocity-stats" id="velocityStats">
+            <div class="stat-box" style="grid-column: 1 / -1;">
+                <div class="loading-container" style="padding: 20px;">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading CSV data...</div>
+                    <div class="loading-subtext">Fetching file_reports.csv</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>Monthly Change Velocity Trend</h3>
+            <div class="chart-container" id="velocityTrendContainer">
+                <div class="loading-container" id="velocityTrendLoading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Generating chart...</div>
+                </div>
+                <canvas id="velocityTrendChart" style="display: none;"></canvas>
+            </div>
+        </div>
+
+        <div class="two-column">
+            <div class="chart-card">
+                <h3>Changes by File Type</h3>
+                <div class="chart-container-small" id="fileTypeContainer">
+                    <div class="loading-container" id="fileTypeLoading" style="padding: 40px;">
+                        <div class="loading-spinner"></div>
+                        <div class="loading-text">Generating chart...</div>
+                    </div>
+                    <canvas id="fileTypeVelocityChart" style="display: none;"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 id="velocityDistTitle">Velocity Distribution</h3>
+                <div class="chart-container-small" id="velocityDistContainer">
+                    <div class="loading-container" id="velocityDistLoading" style="padding: 40px;">
+                        <div class="loading-spinner"></div>
+                        <div class="loading-text">Generating chart...</div>
+                    </div>
+                    <canvas id="velocityDistChart" style="display: none;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card" id="topFilesCard">
+            <h3>Top 20 High Velocity Files</h3>
+            <div id="topFilesLoading" class="loading-container" style="padding: 40px;">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Loading file data...</div>
+            </div>
+            <table class="velocity-table" id="topFilesTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>File Path</th>
+                        <th>Changes</th>
+                        <th>Changes/Month</th>
+                        <th>Authors</th>
+                        <th>Velocity</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="chart-card">
+            <h3>Change Velocity Heatmap by Year</h3>
+            <div class="chart-container" id="heatmapContainer">
+                <div class="loading-container" id="heatmapLoading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Generating chart...</div>
+                </div>
+                <canvas id="yearlyHeatmapChart" style="display: none;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script src="theme.js"></script>
+    <script>
+        let allData = [];
+        let charts = {};
+
+        function getFileLayer(file) {
+            const ext = (file['File Type'] || '').toLowerCase();
+            const path = (file['Filepath'] || '').toLowerCase();
+
+            if (ext === '.php') return 'backend';
+            if (path.includes('node-backend') || path.includes('node_backend') ||
+                (ext === '.ts' && !path.includes('frontend') && !path.includes('react'))) return 'node';
+            if (['.tsx', '.jsx', '.vue', '.scss', '.css', '.less'].includes(ext) ||
+                path.includes('frontend') || path.includes('react') || path.includes('components')) return 'frontend';
+            return 'other';
+        }
+
+        function calculateLayerVelocity(files) {
+            if (files.length === 0) return { avgVelocity: 0, totalChanges: 0, critical: 0, high: 0, medium: 0, low: 0, files: 0 };
+
+            const totalChanges = files.reduce((sum, f) => sum + parseInt(f['Total Changes'] || 0), 0);
+            const avgVelocity = files.reduce((sum, f) => sum + parseFloat(f['Avg Changes Per Month'] || 0), 0) / files.length;
+            const maxVelocity = Math.max(...files.map(f => parseFloat(f['Avg Changes Per Month'] || 0)));
+
+            const critical = files.filter(f => parseFloat(f['Avg Changes Per Month'] || 0) >= 4).length;
+            const high = files.filter(f => {
+                const v = parseFloat(f['Avg Changes Per Month'] || 0);
+                return v >= 2 && v < 4;
+            }).length;
+            const medium = files.filter(f => {
+                const v = parseFloat(f['Avg Changes Per Month'] || 0);
+                return v >= 1 && v < 2;
+            }).length;
+            const low = files.filter(f => parseFloat(f['Avg Changes Per Month'] || 0) < 1).length;
+
+            return {
+                avgVelocity: avgVelocity.toFixed(2),
+                totalChanges,
+                maxVelocity: maxVelocity.toFixed(2),
+                critical,
+                high,
+                medium,
+                low,
+                files: files.length,
+                criticalPct: ((critical / files.length) * 100).toFixed(1),
+                highPct: ((high / files.length) * 100).toFixed(1)
+            };
+        }
+
+        function updateLayerScores(data) {
+            const frontendFiles = data.filter(f => getFileLayer(f) === 'frontend');
+            const nodeFiles = data.filter(f => getFileLayer(f) === 'node');
+            const backendFiles = data.filter(f => getFileLayer(f) === 'backend');
+
+            const frontendVel = calculateLayerVelocity(frontendFiles);
+            const nodeVel = calculateLayerVelocity(nodeFiles);
+            const backendVel = calculateLayerVelocity(backendFiles);
+
+            document.getElementById('layerScores').innerHTML = `
+                <div class="layer-score-card frontend">
+                    <div class="layer-header">
+                        <div class="layer-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
+                                <line x1="12" y1="22" x2="12" y2="15.5"/>
+                                <polyline points="22 8.5 12 15.5 2 8.5"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="layer-title">Frontend / React</div>
+                            <div class="layer-subtitle">${frontendVel.files.toLocaleString()} files (.tsx, .jsx, .scss, .css)</div>
+                        </div>
+                    </div>
+                    <div class="layer-score-value">${frontendVel.avgVelocity}</div>
+                    <div class="layer-score-label">Avg Changes / Month</div>
+                    <div class="layer-metrics">
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${frontendVel.totalChanges.toLocaleString()}</div>
+                            <div class="layer-metric-label">Total Changes</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${frontendVel.maxVelocity}</div>
+                            <div class="layer-metric-label">Max Velocity</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${frontendVel.critical}</div>
+                            <div class="layer-metric-label">Critical (4+/mo)</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${frontendVel.high}</div>
+                            <div class="layer-metric-label">High (2-4/mo)</div>
+                        </div>
+                    </div>
+                    <div class="layer-breakdown">
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Critical velocity files</span>
+                            <span class="layer-breakdown-value">${frontendVel.critical} (${frontendVel.criticalPct}%)</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">High velocity files</span>
+                            <span class="layer-breakdown-value">${frontendVel.high} (${frontendVel.highPct}%)</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Medium velocity (1-2/mo)</span>
+                            <span class="layer-breakdown-value">${frontendVel.medium}</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Low/stable (&lt;1/mo)</span>
+                            <span class="layer-breakdown-value">${frontendVel.low}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="layer-score-card node">
+                    <div class="layer-header">
+                        <div class="layer-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                                <path d="M2 17l10 5 10-5"/>
+                                <path d="M2 12l10 5 10-5"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="layer-title">Node Backend</div>
+                            <div class="layer-subtitle">${nodeVel.files.toLocaleString()} files (.ts in backend paths)</div>
+                        </div>
+                    </div>
+                    <div class="layer-score-value">${nodeVel.avgVelocity}</div>
+                    <div class="layer-score-label">Avg Changes / Month</div>
+                    <div class="layer-metrics">
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${nodeVel.totalChanges.toLocaleString()}</div>
+                            <div class="layer-metric-label">Total Changes</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${nodeVel.maxVelocity}</div>
+                            <div class="layer-metric-label">Max Velocity</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${nodeVel.critical}</div>
+                            <div class="layer-metric-label">Critical (4+/mo)</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${nodeVel.high}</div>
+                            <div class="layer-metric-label">High (2-4/mo)</div>
+                        </div>
+                    </div>
+                    <div class="layer-breakdown">
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Critical velocity files</span>
+                            <span class="layer-breakdown-value">${nodeVel.critical} (${nodeVel.files > 0 ? nodeVel.criticalPct : 0}%)</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">High velocity files</span>
+                            <span class="layer-breakdown-value">${nodeVel.high} (${nodeVel.files > 0 ? nodeVel.highPct : 0}%)</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Medium velocity (1-2/mo)</span>
+                            <span class="layer-breakdown-value">${nodeVel.medium}</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Low/stable (&lt;1/mo)</span>
+                            <span class="layer-breakdown-value">${nodeVel.low}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="layer-score-card backend">
+                    <div class="layer-header">
+                        <div class="layer-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="layer-title">Backend / PHP</div>
+                            <div class="layer-subtitle">${backendVel.files.toLocaleString()} files (.php)</div>
+                        </div>
+                    </div>
+                    <div class="layer-score-value">${backendVel.avgVelocity}</div>
+                    <div class="layer-score-label">Avg Changes / Month</div>
+                    <div class="layer-metrics">
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${backendVel.totalChanges.toLocaleString()}</div>
+                            <div class="layer-metric-label">Total Changes</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${backendVel.maxVelocity}</div>
+                            <div class="layer-metric-label">Max Velocity</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${backendVel.critical}</div>
+                            <div class="layer-metric-label">Critical (4+/mo)</div>
+                        </div>
+                        <div class="layer-metric">
+                            <div class="layer-metric-value">${backendVel.high}</div>
+                            <div class="layer-metric-label">High (2-4/mo)</div>
+                        </div>
+                    </div>
+                    <div class="layer-breakdown">
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Critical velocity files</span>
+                            <span class="layer-breakdown-value">${backendVel.critical} (${backendVel.criticalPct}%)</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">High velocity files</span>
+                            <span class="layer-breakdown-value">${backendVel.high} (${backendVel.highPct}%)</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Medium velocity (1-2/mo)</span>
+                            <span class="layer-breakdown-value">${backendVel.medium}</span>
+                        </div>
+                        <div class="layer-breakdown-row">
+                            <span class="layer-breakdown-label">Low/stable (&lt;1/mo)</span>
+                            <span class="layer-breakdown-value">${backendVel.low}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load and parse CSV data
+        async function loadCSVData() {
+            const response = await fetch('file_reports.csv');
+            const text = await response.text();
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',');
+
+            const data = lines.slice(1).map(line => {
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+
+                const obj = {};
+                headers.forEach((header, index) => {
+                    obj[header.replace(/"/g, '').trim()] = values[index] ? values[index].replace(/"/g, '') : '';
+                });
+                return obj;
+            });
+
+            // Return all data - filtering is done by filterData() based on checkbox
+            return data;
+        }
+
+        function isSourceCodeFile(filepath, fileType) {
+            const ext = fileType.toLowerCase();
+            const name = filepath.split('/').pop().toLowerCase();
+            const excludeExtensions = ['.lock', '.json', '.md', '.yml', '.yaml', '.dist', '.neon', '.txt', '.xml', '.ini', '.env'];
+            const excludeNames = ['package.json', 'composer.json', 'package-lock.json', 'yarn.lock', 'composer.lock'];
+            return !excludeExtensions.includes(ext) && !excludeNames.includes(name);
+        }
+
+        function isMetadataOrGenerated(filepath) {
+            const path = filepath.toLowerCase();
+            const filename = filepath.split('/').pop().toLowerCase();
+
+            // Specific files to exclude
+            if (filename === 'changelog.md') return true;
+            if (filename === '.github-ci.yml') return true;
+            if (filename.endsWith('-baseline.neon')) return true;
+            if (filename.endsWith('phpstan-baseline.neon')) return true;
+            if (path.includes('composer.lock')) return true;
+            if (path.includes('yarn.lock')) return true;
+            if (path.includes('package-lock.json')) return true;
+
+            // API spec files (generated)
+            if (filename.includes('api-spec')) return true;
+            if (filename.includes('.api-spec')) return true;
+
+            return false;
+        }
+
+        function filterData() {
+            const excludeMetadata = document.getElementById('excludeMetadata').checked;
+            if (excludeMetadata) {
+                return allData.filter(file => !isMetadataOrGenerated(file['Filepath']));
+            }
+            return allData;
+        }
+
+        function updateCharts() {
+            const data = filterData();
+
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+
+            // Update stats
+            updateStats(data);
+
+            // Create charts
+            createVelocityTrendChart(data);
+            createFileTypeVelocityChart(data);
+            createVelocityDistributionChart(data);
+            createYearlyHeatmapChart(data);
+            updateTopFilesTable(data);
+        }
+
+        function updateStats(data) {
+            if (!data || data.length === 0) {
+                document.querySelector('.velocity-stats').innerHTML = '<div class="stat-box"><div class="stat-label">No data available</div></div>';
+                return;
+            }
+
+            const avgChanges = data.reduce((sum, f) => sum + parseFloat(f['Avg Changes Per Month'] || 0), 0) / data.length;
+            const highVelocity = data.filter(f => parseFloat(f['Avg Changes Per Month'] || 0) >= 2).length;
+            const peakFile = data.reduce((max, f) => {
+                const velocity = parseFloat(f['Avg Changes Per Month'] || 0);
+                return velocity > parseFloat(max['Avg Changes Per Month'] || 0) ? f : max;
+            }, data[0]);
+            const stable = data.filter(f => parseInt(f['Total Changes'] || 0) < 10).length;
+
+            const statsHtml = `
+                <div class="stat-box">
+                    <div class="stat-value">${avgChanges.toFixed(1)}</div>
+                    <div class="stat-label">Avg Changes/Month</div>
+                    <div class="stat-change">${data.length} files analyzed</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${highVelocity}</div>
+                    <div class="stat-label">High Velocity Files</div>
+                    <div class="stat-change">≥ 2 changes/month</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${parseFloat(peakFile['Avg Changes Per Month'] || 0).toFixed(1)}</div>
+                    <div class="stat-label">Peak Velocity</div>
+                    <div class="stat-change">${peakFile['Filepath'].split('/').pop()}</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${stable.toLocaleString()}</div>
+                    <div class="stat-label">Stable Files</div>
+                    <div class="stat-change">< 10 changes</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${data.length}</div>
+                    <div class="stat-label">Total Files</div>
+                    <div class="stat-change">${document.getElementById('excludeMetadata').checked ? 'Excluding metadata' : 'All files'}</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">7.8y</div>
+                    <div class="stat-label">Repository Age</div>
+                    <div class="stat-change">Since Oct 2017</div>
+                </div>
+            `;
+            document.querySelector('.velocity-stats').innerHTML = statsHtml;
+        }
+
+        function createVelocityTrendChart(data) {
+            // Hide loading, show canvas
+            const loading = document.getElementById('velocityTrendLoading');
+            const canvas = document.getElementById('velocityTrendChart');
+            if (loading) loading.style.display = 'none';
+            canvas.style.display = 'block';
+
+            const ctx = canvas.getContext('2d');
+
+            // Aggregate changes by month from Last Modified dates
+            const monthlyChanges = {};
+            data.forEach(file => {
+                const lastModified = file['Last Modified'];
+                if (lastModified) {
+                    const yearMonth = lastModified.substring(0, 7); // YYYY-MM
+                    monthlyChanges[yearMonth] = (monthlyChanges[yearMonth] || 0) + parseInt(file['Total Changes'] || 0);
+                }
+            });
+
+            // Sort by month and take last 12 months
+            const sorted = Object.entries(monthlyChanges)
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .slice(-12);
+
+            const labels = sorted.map(([month]) => {
+                const [year, m] = month.split('-');
+                const date = new Date(year, parseInt(m) - 1);
+                return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+            });
+            const values = sorted.map(([, count]) => count);
+
+            charts.velocity = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Changes',
+                        data: values,
+                        borderColor: '#0a93ed',
+                        backgroundColor: 'rgba(10, 147, 237, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function createFileTypeVelocityChart(data) {
+            // Hide loading, show canvas
+            const loading = document.getElementById('fileTypeLoading');
+            const canvas = document.getElementById('fileTypeVelocityChart');
+            if (loading) loading.style.display = 'none';
+            canvas.style.display = 'block';
+
+            const ctx = canvas.getContext('2d');
+
+            const typeVelocity = {};
+            data.forEach(file => {
+                const type = file['File Type'] || 'other';
+                if (!typeVelocity[type]) {
+                    typeVelocity[type] = { total: 0, count: 0 };
+                }
+                typeVelocity[type].total += parseFloat(file['Avg Changes Per Month'] || 0);
+                typeVelocity[type].count++;
+            });
+
+            const sortedTypes = Object.entries(typeVelocity)
+                .map(([type, data]) => ({ type, avg: data.total / data.count }))
+                .sort((a, b) => b.avg - a.avg)
+                .slice(0, 7);
+
+            charts.fileType = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedTypes.map(t => t.type),
+                    datasets: [{
+                        label: 'Avg Changes/Month',
+                        data: sortedTypes.map(t => t.avg),
+                        backgroundColor: ['#0064b4', '#0a93ed', '#40a2ff', '#ff8e23', '#f00046', '#438a7e', '#bcbcbc']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Changes/Month' } } }
+                }
+            });
+        }
+
+        function createVelocityDistributionChart(data) {
+            // Hide loading, show canvas
+            const loading = document.getElementById('velocityDistLoading');
+            const canvas = document.getElementById('velocityDistChart');
+            if (loading) loading.style.display = 'none';
+            canvas.style.display = 'block';
+
+            // Update title with file count
+            document.getElementById('velocityDistTitle').textContent = `Velocity Distribution (${data.length} files)`;
+
+            const ctx = canvas.getContext('2d');
+
+            const critical = data.filter(f => parseFloat(f['Avg Changes Per Month'] || 0) >= 4).length;
+            const high = data.filter(f => {
+                const v = parseFloat(f['Avg Changes Per Month'] || 0);
+                return v >= 2 && v < 4;
+            }).length;
+            const medium = data.filter(f => {
+                const v = parseFloat(f['Avg Changes Per Month'] || 0);
+                return v >= 1 && v < 2;
+            }).length;
+            const low = data.filter(f => parseFloat(f['Avg Changes Per Month'] || 0) < 1).length;
+
+            charts.dist = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical (4+/mo)', 'High (2-4/mo)', 'Medium (1-2/mo)', 'Low (<1/mo)'],
+                    datasets: [{
+                        data: [critical, high, medium, low],
+                        backgroundColor: ['#f00046', '#ff8e23', '#0a93ed', '#3cc86b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function createYearlyHeatmapChart(data) {
+            // Hide loading, show canvas
+            const loading = document.getElementById('heatmapLoading');
+            const canvas = document.getElementById('yearlyHeatmapChart');
+            if (loading) loading.style.display = 'none';
+            canvas.style.display = 'block';
+
+            const ctx = canvas.getContext('2d');
+
+            // Aggregate changes by year from Last Modified dates
+            const yearlyChanges = {};
+            data.forEach(file => {
+                const lastModified = file['Last Modified'];
+                if (lastModified) {
+                    const year = lastModified.substring(0, 4); // YYYY
+                    yearlyChanges[year] = (yearlyChanges[year] || 0) + parseInt(file['Total Changes'] || 0);
+                }
+            });
+
+            // Sort years and create chart data
+            const sorted = Object.entries(yearlyChanges).sort((a, b) => a[0].localeCompare(b[0]));
+            const labels = sorted.map(([year]) => year);
+            const values = sorted.map(([, count]) => count);
+
+            charts.heatmap = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Changes',
+                        data: values,
+                        backgroundColor: '#0a93ed'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function updateTopFilesTable(data) {
+            // Hide loading, show table
+            const loading = document.getElementById('topFilesLoading');
+            const table = document.getElementById('topFilesTable');
+            if (loading) loading.style.display = 'none';
+            table.style.display = 'table';
+
+            const topFiles = data
+                .sort((a, b) => parseInt(b['Total Changes'] || 0) - parseInt(a['Total Changes'] || 0))
+                .slice(0, 20);
+
+            const tbody = table.querySelector('tbody');
+            tbody.innerHTML = topFiles.map(file => {
+                const changes = parseInt(file['Total Changes'] || 0);
+                const velocity = parseFloat(file['Avg Changes Per Month'] || 0);
+                const authors = parseInt(file['Unique Authors'] || 0);
+                const badge = velocity >= 4 ? 'velocity-high' : velocity >= 2 ? 'velocity-medium' : 'velocity-low';
+                const badgeText = velocity >= 4 ? 'High' : velocity >= 2 ? 'Medium' : 'Low';
+
+                return `
+                    <tr>
+                        <td><span class="file-path">${file['Filepath']}</span></td>
+                        <td>${changes}</td>
+                        <td>${velocity.toFixed(1)}</td>
+                        <td>${authors}</td>
+                        <td><span class="velocity-badge ${badge}">${badgeText}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Initialize
+        loadCSVData()
+            .then(data => {
+                allData = data;
+                console.log('Loaded', data.length, 'files from CSV');
+                updateLayerScores(data);
+                updateCharts();
+
+                // Add event listener for filter toggle
+                document.getElementById('excludeMetadata').addEventListener('change', updateCharts);
+            })
+            .catch(error => {
+                console.error('Failed to load CSV data:', error);
+                showError(error.message);
+            });
+
+        function showError(message) {
+            const errorHTML = `
+                <div class="error-container">
+                    <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <div class="error-text">Failed to load data</div>
+                    <div class="error-details">${message}</div>
+                </div>
+            `;
+
+            document.getElementById('velocityStats').innerHTML = `<div class="stat-box" style="grid-column: 1 / -1;">${errorHTML}</div>`;
+
+            ['velocityTrendLoading', 'fileTypeLoading', 'velocityDistLoading', 'heatmapLoading', 'topFilesLoading'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.outerHTML = errorHTML;
+            });
+        }
+    </script>
+</body>
+</html>

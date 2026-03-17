@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Code Churn Heatmap</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2.0.1/dist/chartjs-chart-matrix.min.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .main-container {
+            padding: 30px 40px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        .churn-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .churn-stat {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--color-button);
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border-light);
+            color: var(--color-text-primary);
+        }
+        .chart-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .chart-card h3 {
+            font-size: 14px;
+            margin-bottom: 20px;
+            color: var(--color-text-primary);
+        }
+        .heatmap-container {
+            height: 600px;
+            position: relative;
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+        }
+        .top-files-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .top-files-table th {
+            background: var(--color-bg-card);
+            padding: 12px;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-text-secondary);
+            font-weight: 600;
+            border-bottom: 2px solid var(--color-border-light);
+        }
+        .top-files-table td {
+            padding: 10px 12px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--color-border-light);
+            font-family: 'Courier New', monospace;
+        }
+        .top-files-table tr:hover {
+            background: var(--color-bg-card-hover);
+        }
+        .churn-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .churn-extreme { background: #ffe6ed; color: #f00046; }
+        .churn-very-high { background: #fff4e6; color: #ff8e23; }
+        .churn-high { background: #fff9e6; color: #d4a00f; }
+        .churn-medium { background: #d8efff; color: #0064b4; }
+        .heat-scale {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            font-size: 11px;
+            color: var(--color-text-secondary);
+        }
+        .heat-gradient {
+            width: 200px;
+            height: 20px;
+            background: linear-gradient(to right, #e8f8ee, #ffbf00, #ff8e23, #f00046);
+            border-radius: 4px;
+        }
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            gap: 16px;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--color-border-light);
+            border-top-color: var(--color-button);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-text {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+        .loading-subtext {
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            gap: 12px;
+            background: rgba(240, 0, 70, 0.05);
+            border: 1px solid rgba(240, 0, 70, 0.2);
+            border-radius: 12px;
+        }
+        .error-icon {
+            width: 48px;
+            height: 48px;
+            color: #f00046;
+        }
+        .error-text {
+            font-size: 14px;
+            color: #f00046;
+            font-weight: 500;
+        }
+        .error-details {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-align: center;
+            max-width: 400px;
+        }
+        .filter-controls {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .filter-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .filter-title svg {
+            width: 16px;
+            height: 16px;
+            color: var(--color-text-muted);
+        }
+        .filter-reset {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .filter-reset:hover {
+            background: var(--color-border-light);
+            color: var(--color-text-primary);
+        }
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-end;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .filter-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--color-text-muted);
+        }
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid var(--color-border-light);
+            border-radius: 6px;
+            background: var(--color-bg-card);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            min-width: 160px;
+            cursor: pointer;
+        }
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+        .filter-count {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            padding: 8px 0;
+        }
+        @media (max-width: 800px) {
+            .filter-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filter-group {
+                width: 100%;
+            }
+            .filter-select {
+                width: 100%;
+            }
+        }
+        .intro-section {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-sm);
+        }
+        .intro-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .intro-header svg {
+            width: 24px;
+            height: 24px;
+            color: var(--color-text-muted);
+        }
+        .intro-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            margin: 0;
+        }
+        .intro-text {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        .criteria-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+        .criteria-card {
+            background: var(--color-bg-card);
+            border-radius: 8px;
+            padding: 16px;
+            border-left: 4px solid;
+        }
+        .criteria-card.extreme { border-left-color: #f00046; }
+        .criteria-card.veryhigh { border-left-color: #ff8e23; }
+        .criteria-card.high { border-left-color: #ffbf00; }
+        .criteria-card.medium { border-left-color: #0a93ed; }
+        .criteria-card.low { border-left-color: #3cc86b; }
+        .criteria-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .criteria-card.extreme .criteria-title { color: #f00046; }
+        .criteria-card.veryhigh .criteria-title { color: #ff8e23; }
+        .criteria-card.high .criteria-title { color: #d4a00f; }
+        .criteria-card.medium .criteria-title { color: #0a93ed; }
+        .criteria-card.low .criteria-title { color: #3cc86b; }
+        .criteria-desc {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+        .formula-note {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            background: var(--color-bg-card);
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 16px;
+            font-family: 'Courier New', monospace;
+        }
+        .formula-note code {
+            background: var(--color-border-light);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Code Churn Heatmap</h1>
+            <p>Generated from file_reports.csv using Total Changes and Change Intensity data (source code files only)</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="intro-section">
+            <div class="intro-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <h2>Understanding Code Churn</h2>
+            </div>
+            <p class="intro-text">
+                Code churn measures the total number of modifications made to each file throughout the repository's history.
+                High churn indicates files that are frequently changed, which may suggest complexity, evolving requirements, or areas prone to bugs.
+                Files are categorized into churn levels based on total change count.
+            </p>
+            <div class="criteria-grid">
+                <div class="criteria-card extreme">
+                    <div class="criteria-title">Extreme (200+)</div>
+                    <div class="criteria-desc">Files changed 200+ times. Core infrastructure or major pain points requiring architectural attention.</div>
+                </div>
+                <div class="criteria-card veryhigh">
+                    <div class="criteria-title">Very High (100-199)</div>
+                    <div class="criteria-desc">Frequently modified files. Often central business logic or shared utilities.</div>
+                </div>
+                <div class="criteria-card high">
+                    <div class="criteria-title">High (50-99)</div>
+                    <div class="criteria-desc">Active development areas. Consider modularization if complexity is growing.</div>
+                </div>
+                <div class="criteria-card medium">
+                    <div class="criteria-title">Medium (20-49)</div>
+                    <div class="criteria-desc">Regular maintenance cadence. Typical for evolving features.</div>
+                </div>
+                <div class="criteria-card low">
+                    <div class="criteria-title">Low (&lt;20)</div>
+                    <div class="criteria-desc">Stable files. Mature code that rarely needs updates.</div>
+                </div>
+            </div>
+            <div class="formula-note">
+                <strong>Churn Count:</strong> <code>Total git commits modifying the file</code> across repository history
+            </div>
+        </div>
+
+        <div class="churn-stats" id="churnStats">
+            <div class="churn-stat" style="grid-column: 1 / -1;">
+                <div class="loading-container" style="padding: 20px;">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading CSV data...</div>
+                    <div class="loading-subtext">Fetching file_reports.csv</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-controls" id="filterControls" style="display: none;">
+            <div class="filter-header">
+                <div class="filter-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                    </svg>
+                    Filter Data
+                </div>
+                <button class="filter-reset" onclick="resetFilters()">Reset All</button>
+            </div>
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label class="filter-label">Layer</label>
+                    <select class="filter-select" id="filterLayer" onchange="applyFilters()">
+                        <option value="all">All Layers</option>
+                        <option value="backend">Backend (PHP)</option>
+                        <option value="node">Node Backend</option>
+                        <option value="frontend">Frontend (React/TS)</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">File Type</label>
+                    <select class="filter-select" id="filterType" onchange="applyFilters()">
+                        <option value="all">All Types</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Directory</label>
+                    <select class="filter-select" id="filterDir" onchange="applyFilters()">
+                        <option value="all">All Directories</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Churn Level</label>
+                    <select class="filter-select" id="filterChurn" onchange="applyFilters()">
+                        <option value="all">All Levels</option>
+                        <option value="extreme">Extreme (200+)</option>
+                        <option value="veryhigh">Very High (100-199)</option>
+                        <option value="high">High (50-99)</option>
+                        <option value="medium">Medium (20-49)</option>
+                        <option value="low">Low (&lt;20)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-count" id="filterCount">Showing all files</div>
+        </div>
+
+        <div class="section-title">Monthly Churn Activity Heatmap</div>
+        <div class="chart-card">
+            <h3>Changes by Module & Time Period (Last 24 Months)</h3>
+            <div class="heatmap-container" id="heatmapContainer">
+                <div class="loading-container" id="heatmapLoading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Generating heatmap...</div>
+                </div>
+                <canvas id="churnHeatmap" style="display: none;"></canvas>
+            </div>
+            <div class="heat-scale">
+                <span>Low</span>
+                <div class="heat-gradient"></div>
+                <span>High</span>
+            </div>
+        </div>
+
+        <div class="two-col">
+            <div class="chart-card">
+                <h3>Top 20 Highest Churn Files</h3>
+                <div id="topFilesLoading" class="loading-container" style="padding: 30px;">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading file data...</div>
+                </div>
+                <table class="top-files-table" id="topFilesTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>File</th>
+                            <th>Changes</th>
+                            <th>Intensity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topFilesBody"></tbody>
+                </table>
+            </div>
+
+            <div class="chart-card">
+                <h3>Churn by Directory</h3>
+                <div style="height: 300px;" id="directoryContainer">
+                    <div class="loading-container" id="directoryLoading" style="padding: 30px;">
+                        <div class="loading-spinner"></div>
+                        <div class="loading-text">Generating chart...</div>
+                    </div>
+                    <canvas id="directoryChurn" style="display: none;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>File Type Churn Distribution</h3>
+            <div style="height: 300px;" id="fileTypeContainer">
+                <div class="loading-container" id="fileTypeLoading" style="padding: 30px;">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Generating chart...</div>
+                </div>
+                <canvas id="fileTypeChurn" style="display: none;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script src="theme.js"></script>
+    <script>
+        let charts = {};
+        let allData = [];
+
+        function getFileLayer(file) {
+            const ext = file['File Type']?.toLowerCase() || '';
+            const path = file['Filepath']?.toLowerCase() || '';
+
+            if (ext === '.php') return 'backend';
+            if (path.includes('node-backend') || path.includes('node_backend') ||
+                path.includes('api/') || path.includes('server/') ||
+                (path.includes('backend/') && (ext === '.ts' || ext === '.js'))) {
+                return 'node';
+            }
+            if (['.tsx', '.jsx', '.vue', '.scss', '.css', '.less'].includes(ext)) return 'frontend';
+            if ((ext === '.ts' || ext === '.js') &&
+                (path.includes('frontend/') || path.includes('client/') ||
+                 path.includes('src/components') || path.includes('src/pages') ||
+                 path.includes('src/views') || path.includes('react/') ||
+                 path.includes('app/') || path.includes('web/'))) {
+                return 'frontend';
+            }
+            return 'other';
+        }
+
+        function getChurnLevel(changes) {
+            if (changes >= 200) return 'extreme';
+            if (changes >= 100) return 'veryhigh';
+            if (changes >= 50) return 'high';
+            if (changes >= 20) return 'medium';
+            return 'low';
+        }
+
+        function populateFilters(data) {
+            // Populate layer filter with counts
+            const layerSelect = document.getElementById('filterLayer');
+            const backendCount = data.filter(f => getFileLayer(f) === 'backend').length;
+            const nodeCount = data.filter(f => getFileLayer(f) === 'node').length;
+            const frontendCount = data.filter(f => getFileLayer(f) === 'frontend').length;
+            const otherCount = data.filter(f => getFileLayer(f) === 'other').length;
+            layerSelect.innerHTML = `
+                <option value="all">All Layers (${data.length})</option>
+                <option value="backend">Backend / PHP (${backendCount})</option>
+                <option value="node">Node Backend (${nodeCount})</option>
+                <option value="frontend">Frontend / React (${frontendCount})</option>
+                <option value="other">Other (${otherCount})</option>
+            `;
+
+            // Populate file type filter
+            const types = [...new Set(data.map(f => f['File Type']))].filter(Boolean).sort();
+            const typeSelect = document.getElementById('filterType');
+            typeSelect.innerHTML = '<option value="all">All Types (' + types.length + ')</option>';
+            types.forEach(type => {
+                const count = data.filter(f => f['File Type'] === type).length;
+                typeSelect.innerHTML += `<option value="${type}">${type} (${count})</option>`;
+            });
+
+            // Populate directory filter
+            const dirs = [...new Set(data.map(f => {
+                const path = f['Filepath'];
+                return path.split('/').slice(0, 2).join('/') || path.split('/')[0];
+            }))].filter(Boolean).sort();
+            const dirSelect = document.getElementById('filterDir');
+            dirSelect.innerHTML = '<option value="all">All Directories (' + dirs.length + ')</option>';
+            dirs.forEach(dir => {
+                const count = data.filter(f => {
+                    const path = f['Filepath'];
+                    const fileDir = path.split('/').slice(0, 2).join('/') || path.split('/')[0];
+                    return fileDir === dir;
+                }).length;
+                dirSelect.innerHTML += `<option value="${dir}">${dir} (${count})</option>`;
+            });
+
+            document.getElementById('filterControls').style.display = 'block';
+        }
+
+        function getFilteredData() {
+            let filtered = [...allData];
+
+            const layerFilter = document.getElementById('filterLayer').value;
+            if (layerFilter !== 'all') {
+                filtered = filtered.filter(f => getFileLayer(f) === layerFilter);
+            }
+
+            const typeFilter = document.getElementById('filterType').value;
+            if (typeFilter !== 'all') {
+                filtered = filtered.filter(f => f['File Type'] === typeFilter);
+            }
+
+            const dirFilter = document.getElementById('filterDir').value;
+            if (dirFilter !== 'all') {
+                filtered = filtered.filter(f => {
+                    const path = f['Filepath'];
+                    const fileDir = path.split('/').slice(0, 2).join('/') || path.split('/')[0];
+                    return fileDir === dirFilter;
+                });
+            }
+
+            const churnFilter = document.getElementById('filterChurn').value;
+            if (churnFilter !== 'all') {
+                filtered = filtered.filter(f => {
+                    const changes = parseInt(f['Total Changes'] || 0);
+                    return getChurnLevel(changes) === churnFilter;
+                });
+            }
+
+            return filtered;
+        }
+
+        function applyFilters() {
+            const filtered = getFilteredData();
+
+            const countEl = document.getElementById('filterCount');
+            if (filtered.length === allData.length) {
+                countEl.textContent = `Showing all ${allData.length.toLocaleString()} files`;
+            } else {
+                countEl.textContent = `Showing ${filtered.length.toLocaleString()} of ${allData.length.toLocaleString()} files`;
+            }
+
+            updateCharts(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('filterLayer').value = 'all';
+            document.getElementById('filterType').value = 'all';
+            document.getElementById('filterDir').value = 'all';
+            document.getElementById('filterChurn').value = 'all';
+            applyFilters();
+        }
+
+        // Load and parse CSV data
+        async function loadCSVData() {
+            const response = await fetch('file_reports.csv');
+            const text = await response.text();
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',');
+
+            return lines.slice(1).map(line => {
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+
+                const obj = {};
+                headers.forEach((header, index) => {
+                    obj[header.replace(/"/g, '').trim()] = values[index] ? values[index].replace(/"/g, '') : '';
+                });
+                return obj;
+            });
+        }
+
+        function getChurnBadge(changes) {
+            if (changes >= 200) return { class: 'churn-extreme', text: 'Extreme' };
+            if (changes >= 100) return { class: 'churn-very-high', text: 'Very High' };
+            if (changes >= 50) return { class: 'churn-high', text: 'High' };
+            return { class: 'churn-medium', text: 'Medium' };
+        }
+
+        function getModule(filepath) {
+            const path = filepath.toLowerCase();
+            if (path.startsWith('frontend/')) return 'Frontend';
+            if (path.startsWith('backend/')) return 'Backend';
+            if (path.startsWith('node-backend/')) return 'Node Backend';
+            if (path.startsWith('deployment/') || path.includes('docker') || path.includes('.github')) return 'Config/Infra';
+            if (path.includes('test') || path.includes('spec')) return 'Tests';
+            if (path.endsWith('.md')) return 'Docs';
+            return 'Other';
+        }
+
+        function getTopDirectory(filepath) {
+            const parts = filepath.split('/');
+            if (parts.length > 1) return parts[0] + '/';
+            return 'root/';
+        }
+
+        function updateCharts(data) {
+            // Update stats
+            const highChurn = data.filter(f => parseInt(f['Total Changes']) >= 50).length;
+            const avgVelocity = data.reduce((sum, f) => sum + parseFloat(f['Avg Changes Per Month'] || 0), 0) / data.length;
+            const maxVelocity = Math.max(...data.map(f => parseFloat(f['Avg Changes Per Month'] || 0)));
+            const stablePercent = Math.round(data.filter(f => parseInt(f['Total Changes']) < 20).length / data.length * 100);
+
+            document.getElementById('churnStats').innerHTML = `
+                <div class="churn-stat">
+                    <div class="stat-value">${highChurn}</div>
+                    <div class="stat-label">High Churn Files</div>
+                </div>
+                <div class="churn-stat">
+                    <div class="stat-value">${avgVelocity.toFixed(1)}</div>
+                    <div class="stat-label">Avg Changes/Month</div>
+                </div>
+                <div class="churn-stat">
+                    <div class="stat-value">${maxVelocity.toFixed(1)}</div>
+                    <div class="stat-label">Max Velocity</div>
+                </div>
+                <div class="churn-stat">
+                    <div class="stat-value">${stablePercent}%</div>
+                    <div class="stat-label">Files Stable</div>
+                </div>
+            `;
+
+            // Update top files table - hide loading, show table
+            const topFilesLoading = document.getElementById('topFilesLoading');
+            const topFilesTable = document.getElementById('topFilesTable');
+            if (topFilesLoading) topFilesLoading.style.display = 'none';
+            if (topFilesTable) topFilesTable.style.display = 'table';
+
+            const topFiles = [...data].sort((a, b) => parseInt(b['Total Changes']) - parseInt(a['Total Changes'])).slice(0, 20);
+            document.getElementById('topFilesBody').innerHTML = topFiles.map(file => {
+                const changes = parseInt(file['Total Changes']);
+                const badge = getChurnBadge(changes);
+                const filename = file['Filepath'].split('/').pop();
+                return `<tr>
+                    <td title="${file['Filepath']}">${filename}</td>
+                    <td>${changes}</td>
+                    <td><span class="churn-badge ${badge.class}">${badge.text}</span></td>
+                </tr>`;
+            }).join('');
+
+            // Aggregate by module for heatmap
+            const modules = ['Frontend', 'Backend', 'Node Backend', 'Config/Infra', 'Tests', 'Docs', 'Other'];
+            const months = [];
+            for (let i = 23; i >= 0; i--) {
+                const date = new Date();
+                date.setMonth(date.getMonth() - i);
+                months.push(date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }));
+            }
+
+            // Build heatmap data from actual file last modified dates
+            const moduleMonthChanges = {};
+            modules.forEach(m => { moduleMonthChanges[m] = {}; months.forEach(mo => { moduleMonthChanges[m][mo] = 0; }); });
+
+            data.forEach(file => {
+                const module = getModule(file['Filepath']);
+                const lastMod = file['Last Modified'];
+                if (lastMod) {
+                    const date = new Date(lastMod);
+                    const monthLabel = date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+                    if (moduleMonthChanges[module] && moduleMonthChanges[module][monthLabel] !== undefined) {
+                        moduleMonthChanges[module][monthLabel] += parseInt(file['Total Changes']) || 0;
+                    }
+                }
+            });
+
+            const heatmapData = [];
+            modules.forEach(module => {
+                months.forEach(month => {
+                    heatmapData.push({ x: month, y: module, v: moduleMonthChanges[module][month] || 0 });
+                });
+            });
+
+            // Destroy old charts
+            Object.values(charts).forEach(c => c && c.destroy());
+
+            // Heatmap - hide loading, show canvas
+            const heatmapLoading = document.getElementById('heatmapLoading');
+            const heatmapCanvas = document.getElementById('churnHeatmap');
+            if (heatmapLoading) heatmapLoading.style.display = 'none';
+            if (heatmapCanvas) heatmapCanvas.style.display = 'block';
+
+            const maxHeatValue = Math.max(...heatmapData.map(d => d.v)) || 1;
+            charts.heatmap = new Chart(heatmapCanvas.getContext('2d'), {
+                type: 'matrix',
+                data: {
+                    datasets: [{
+                        label: 'Changes',
+                        data: heatmapData,
+                        backgroundColor(context) {
+                            const value = context.dataset.data[context.dataIndex].v;
+                            const alpha = Math.min(1, value / (maxHeatValue * 0.5));
+                            if (value > maxHeatValue * 0.7) return `rgba(240, 0, 70, ${alpha})`;
+                            if (value > maxHeatValue * 0.4) return `rgba(255, 142, 35, ${alpha})`;
+                            if (value > maxHeatValue * 0.2) return `rgba(255, 191, 0, ${alpha})`;
+                            return `rgba(10, 147, 237, ${Math.max(0.1, alpha)})`;
+                        },
+                        borderColor: 'rgba(0, 0, 0, 0.1)',
+                        borderWidth: 1,
+                        width: ({chart}) => (chart.chartArea || {}).width / months.length - 1,
+                        height: ({chart}) => (chart.chartArea || {}).height / modules.length - 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title() { return ''; },
+                                label(context) {
+                                    const v = context.dataset.data[context.dataIndex];
+                                    return [`${v.y} - ${v.x}`, `Changes: ${v.v}`];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { type: 'category', labels: months, ticks: { autoSkip: true, maxRotation: 45 }, grid: { display: false } },
+                        y: { type: 'category', labels: modules, offset: true, grid: { display: false } }
+                    }
+                }
+            });
+
+            // Directory churn - hide loading, show canvas
+            const directoryLoading = document.getElementById('directoryLoading');
+            const directoryCanvas = document.getElementById('directoryChurn');
+            if (directoryLoading) directoryLoading.style.display = 'none';
+            if (directoryCanvas) directoryCanvas.style.display = 'block';
+
+            const dirChanges = {};
+            data.forEach(file => {
+                const dir = getTopDirectory(file['Filepath']);
+                dirChanges[dir] = (dirChanges[dir] || 0) + parseInt(file['Total Changes']);
+            });
+            const topDirs = Object.entries(dirChanges).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+            charts.directory = new Chart(directoryCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: topDirs.map(d => d[0]),
+                    datasets: [{ data: topDirs.map(d => d[1]), backgroundColor: ['#0064b4', '#0a93ed', '#40a2ff', '#ff8e23', '#ffbf00', '#bcbcbc'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // File type churn - hide loading, show canvas
+            const fileTypeLoading = document.getElementById('fileTypeLoading');
+            const fileTypeCanvas = document.getElementById('fileTypeChurn');
+            if (fileTypeLoading) fileTypeLoading.style.display = 'none';
+            if (fileTypeCanvas) fileTypeCanvas.style.display = 'block';
+
+            const typeChanges = {};
+            data.forEach(file => {
+                const type = file['File Type'] || 'other';
+                typeChanges[type] = (typeChanges[type] || 0) + parseInt(file['Total Changes']);
+            });
+            const topTypes = Object.entries(typeChanges).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+            charts.fileType = new Chart(fileTypeCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: topTypes.map(t => t[0]),
+                    datasets: [{ label: 'Total Changes', data: topTypes.map(t => t[1]), backgroundColor: '#0a93ed' }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Total Changes' } } }
+                }
+            });
+        }
+
+        // Initialize
+        loadCSVData()
+            .then(data => {
+                console.log('Loaded', data.length, 'files from CSV');
+                allData = data;
+                populateFilters(data);
+                updateCharts(data);
+                document.getElementById('filterCount').textContent = `Showing all ${data.length.toLocaleString()} files`;
+            })
+            .catch(error => {
+                console.error('Failed to load CSV:', error);
+                showError(error.message);
+            });
+
+        function showError(message) {
+            const errorHTML = `
+                <div class="error-container">
+                    <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <div class="error-text">Failed to load data</div>
+                    <div class="error-details">${message}</div>
+                </div>
+            `;
+
+            document.getElementById('churnStats').innerHTML = `<div class="churn-stat" style="grid-column: 1 / -1;">${errorHTML}</div>`;
+            ['heatmapLoading', 'topFilesLoading', 'directoryLoading', 'fileTypeLoading'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.outerHTML = errorHTML;
+            });
+        }
+    </script>
+</body>
+</html>

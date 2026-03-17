@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Permissions & Subscription Matrix</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .perm-container {
+            padding: 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .section {
+            margin-bottom: 50px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border);
+            color: var(--color-text);
+        }
+        .subscription-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .sub-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .sub-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--color-primary);
+        }
+        .sub-card.highlight {
+            border-color: var(--color-button);
+            background: var(--color-primary-bg);
+        }
+        .sub-name {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: var(--color-text);
+        }
+        .sub-price {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--color-button);
+        }
+        .sub-price span {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+            font-weight: 400;
+        }
+        .sub-features {
+            margin-top: 20px;
+            text-align: left;
+        }
+        .sub-feature {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+        .sub-feature.included::before {
+            content: "\\2713";
+            color: var(--color-success);
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        .sub-feature.excluded::before {
+            content: "\\2717";
+            color: var(--color-error);
+            margin-right: 10px;
+        }
+        .matrix-container {
+            overflow-x: auto;
+        }
+        .matrix {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .matrix th, .matrix td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--color-border);
+            color: var(--color-text);
+        }
+        .matrix th {
+            background: var(--color-card-bg);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: var(--color-text-secondary);
+            position: sticky;
+            top: 0;
+        }
+        .matrix th.tier {
+            text-align: center;
+            color: var(--color-button);
+        }
+        .matrix td.permission-name {
+            font-weight: 500;
+        }
+        .matrix td.check {
+            text-align: center;
+        }
+        .matrix .yes {
+            color: var(--color-success);
+            font-size: 16px;
+        }
+        .matrix .no {
+            color: var(--color-error);
+            font-size: 16px;
+        }
+        .matrix .limited {
+            color: var(--color-warning);
+            font-size: 11px;
+        }
+        .matrix tr:hover {
+            background: var(--color-hover);
+        }
+        .matrix .category-row {
+            background: var(--color-primary-bg);
+        }
+        .matrix .category-row td {
+            font-weight: 700;
+            color: var(--color-primary);
+            padding-top: 20px;
+        }
+        .permission-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        .perm-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .perm-card:hover {
+            background: var(--color-hover);
+        }
+        .perm-name {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-family: monospace;
+            color: var(--color-button);
+        }
+        .perm-desc {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+        .perm-tier {
+            margin-top: 8px;
+            display: flex;
+            gap: 5px;
+        }
+        .perm-tier span {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--color-hover);
+            color: var(--color-text-secondary);
+        }
+        .perm-tier span.active {
+            background: var(--color-primary-bg);
+            color: var(--color-primary);
+        }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .stat-box {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--color-button);
+        }
+        .stat-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 5px;
+        }
+        .role-user { background: rgba(10, 147, 237, 0.2); color: #0a93ed; }
+        .role-manager { background: rgba(67, 138, 126, 0.2); color: #438a7e; }
+        .role-admin { background: rgba(240, 0, 70, 0.2); color: #f00046; }
+        .role-staff { background: rgba(255, 191, 0, 0.2); color: #ffbf00; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Permissions & Subscription Matrix</h1>
+            <p>36 feature permissions across 4 subscription tiers and 5 user roles</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="perm-container">
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-value">36</div>
+                <div class="stat-label">Permissions</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">4</div>
+                <div class="stat-label">Subscription Tiers</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">5</div>
+                <div class="stat-label">User Roles</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">7</div>
+                <div class="stat-label">Premium Features</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Subscription Tiers</h2>
+            <div class="subscription-cards">
+                <div class="sub-card">
+                    <div class="sub-name">Free</div>
+                    <div class="sub-price">0<span>/mo</span></div>
+                    <div class="sub-features">
+                        <div class="sub-feature included">1 Workspace</div>
+                        <div class="sub-feature included">Circular Inbox (blurred)</div>
+                        <div class="sub-feature included">Model DB (limited)</div>
+                        <div class="sub-feature included">Port Database</div>
+                        <div class="sub-feature excluded">Portfolio Features</div>
+                        <div class="sub-feature excluded">Calculators</div>
+                        <div class="sub-feature excluded">Analytics</div>
+                    </div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-name">Starter</div>
+                    <div class="sub-price">59<span>/mo</span></div>
+                    <div class="sub-features">
+                        <div class="sub-feature included">Unlimited Workspaces</div>
+                        <div class="sub-feature included">My Fleet & Entityes</div>
+                        <div class="sub-feature included">Projects</div>
+                        <div class="sub-feature included">Fixtures</div>
+                        <div class="sub-feature included">Negotiations</div>
+                        <div class="sub-feature excluded">Calculators</div>
+                        <div class="sub-feature excluded">Analytics</div>
+                    </div>
+                </div>
+                <div class="sub-card highlight">
+                    <div class="sub-name">Standard</div>
+                    <div class="sub-price">99<span>/mo</span></div>
+                    <div class="sub-features">
+                        <div class="sub-feature included">All Starter features</div>
+                        <div class="sub-feature included">Distance Calculator</div>
+                        <div class="sub-feature included">Voyage Calculator</div>
+                        <div class="sub-feature included">Multi Calculator</div>
+                        <div class="sub-feature included">Full Model DB</div>
+                        <div class="sub-feature included">Circular Stats</div>
+                        <div class="sub-feature included">Spotifind</div>
+                    </div>
+                </div>
+                <div class="sub-card">
+                    <div class="sub-name">Pro</div>
+                    <div class="sub-price">149<span>/mo</span></div>
+                    <div class="sub-features">
+                        <div class="sub-feature included">All Standard features</div>
+                        <div class="sub-feature included">Time Charter Calc</div>
+                        <div class="sub-feature included">Potential Competitors</div>
+                        <div class="sub-feature included">Unblurred Senders</div>
+                        <div class="sub-feature included">Priority Support</div>
+                        <div class="sub-feature included">30-day Trial</div>
+                        <div class="sub-feature included">API Access</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">User Roles</h2>
+            <p style="margin-bottom: 20px; color: #888;">
+                <span class="role-badge role-user">User</span>
+                <span class="role-badge role-manager">Company Manager</span>
+                <span class="role-badge role-staff">Staff</span>
+                <span class="role-badge role-admin">Admin</span>
+                <span class="role-badge" style="background: rgba(46, 204, 113, 0.3); color: #2ecc71;">VIP</span>
+            </p>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Feature Permission Matrix</h2>
+            <div class="matrix-container">
+                <table class="matrix">
+                    <thead>
+                        <tr>
+                            <th style="width: 300px">Permission</th>
+                            <th class="tier">Free</th>
+                            <th class="tier">Starter</th>
+                            <th class="tier">Standard</th>
+                            <th class="tier">Pro</th>
+                            <th>Required Role</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="category-row"><td colspan="6">Portfolio Management</td></tr>
+                        <tr>
+                            <td class="permission-name">AccessMyFleet</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">AccessMyEntityes</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">AccessProjects</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">AccessMyFixtures</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+
+                        <tr class="category-row"><td colspan="6">Market Intelligence</td></tr>
+                        <tr>
+                            <td class="permission-name">ViewMarket</td>
+                            <td class="check"><span class="limited">Blurred</span></td>
+                            <td class="check"><span class="limited">Blurred</span></td>
+                            <td class="check"><span class="limited">Blurred</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ViewFullMarketLiveFeed</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">AccessCircularStats</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">AccessSpotifind</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">AccessCompetitorAnalysis</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+
+                        <tr class="category-row"><td colspan="6">Calculators</td></tr>
+                        <tr>
+                            <td class="permission-name">ACCESS_DISTANCE_CALCULATION</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ACCESS_VOYAGE_CALCULATION</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ACCESS_TIME_CHARTER_CALCULATION</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+
+                        <tr class="category-row"><td colspan="6">Database Access</td></tr>
+                        <tr>
+                            <td class="permission-name">AccessFullModelDb</td>
+                            <td class="check"><span class="limited">Limited</span></td>
+                            <td class="check"><span class="limited">Limited</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">AccessNegotiation</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-user">User</span></td>
+                        </tr>
+
+                        <tr class="category-row"><td colspan="6">Admin Permissions</td></tr>
+                        <tr>
+                            <td class="permission-name">ManageCompanies</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td><span class="role-badge role-admin">Admin</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ManageUsers</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td><span class="role-badge role-admin">Admin</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ManageContracts</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td><span class="role-badge role-admin">Admin</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ManagePorts</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td><span class="role-badge role-staff">Staff</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ViewEmailMonitor</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td><span class="role-badge role-staff">Staff</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">DownloadEmails</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td><span class="role-badge role-admin">Admin</span></td>
+                        </tr>
+
+                        <tr class="category-row"><td colspan="6">Company Management</td></tr>
+                        <tr>
+                            <td class="permission-name">ManageCompanySettings</td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-manager">Manager</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ManageCompanyUsers</td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-manager">Manager</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ManageWorkspaces</td>
+                            <td class="check"><span class="no">-</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-manager">Manager</span></td>
+                        </tr>
+                        <tr>
+                            <td class="permission-name">ManageSubscription</td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td class="check"><span class="yes">&#10003;</span></td>
+                            <td><span class="role-badge role-manager">Manager</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">All 36 Feature Permissions</h2>
+            <div class="permission-grid">
+                <div class="perm-card">
+                    <div class="perm-name">AccessFullModelDb</div>
+                    <div class="perm-desc">Access to full vessel database (100k+ vessels)</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">ACCESS_DISTANCE_CALCULATION</div>
+                    <div class="perm-desc">Distance Calculator feature access</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">ACCESS_VOYAGE_CALCULATION</div>
+                    <div class="perm-desc">Voyage + Multi Calculator access</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">ACCESS_TIME_CHARTER_CALCULATION</div>
+                    <div class="perm-desc">Time Charter Calculator access</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span>Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessCompetitorAnalysis</div>
+                    <div class="perm-desc">Potential Competitors analytics</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span>Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessSpotifind</div>
+                    <div class="perm-desc">Spotifind vessel analytics</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessCircularStats</div>
+                    <div class="perm-desc">Circular Stats analytics dashboard</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessMyFleet</div>
+                    <div class="perm-desc">Model portfolio management</div>
+                    <div class="perm-tier"><span>Free</span><span class="active">Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessMyEntityes</div>
+                    <div class="perm-desc">Entity portfolio management</div>
+                    <div class="perm-tier"><span>Free</span><span class="active">Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessProjects</div>
+                    <div class="perm-desc">Project management hub</div>
+                    <div class="perm-tier"><span>Free</span><span class="active">Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessMyFixtures</div>
+                    <div class="perm-desc">Fixture tracking</div>
+                    <div class="perm-tier"><span>Free</span><span class="active">Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">AccessNegotiation</div>
+                    <div class="perm-desc">Negotiations platform</div>
+                    <div class="perm-tier"><span>Free</span><span class="active">Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">ViewMarket</div>
+                    <div class="perm-desc">Circular Inbox basic access</div>
+                    <div class="perm-tier"><span class="active">Free</span><span class="active">Starter</span><span class="active">Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">ViewFullMarketLiveFeed</div>
+                    <div class="perm-desc">Unblurred sender information</div>
+                    <div class="perm-tier"><span>Free</span><span>Starter</span><span>Standard</span><span class="active">Pro</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">ManageCompanies</div>
+                    <div class="perm-desc">Admin: Company CRUD operations</div>
+                    <div class="perm-tier"><span>Admin Only</span></div>
+                </div>
+                <div class="perm-card">
+                    <div class="perm-name">ManageUsers</div>
+                    <div class="perm-desc">Admin: User management</div>
+                    <div class="perm-tier"><span>Admin Only</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

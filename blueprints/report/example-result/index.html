@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Project - Report Dashboard</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <span class="theme-label">Theme</span>
+    </button>
+
+    <div class="hero">
+        <div class="logo-container">
+            <!-- Generic sample logo -->
+            <svg class="sample-logo" viewBox="0 0 200 50" fill="currentColor">
+                <rect x="5" y="10" width="30" height="30" rx="6" fill="currentColor" opacity="0.8"/>
+                <rect x="12" y="17" width="16" height="16" rx="3" fill="var(--color-bg-body)"/>
+                <text x="45" y="35" font-family="system-ui, sans-serif" font-size="24" font-weight="700">Sample Project</text>
+            </svg>
+        </div>
+        <h2>Project Analysis Report</h2>
+        <p>Interactive visualizations exploring the architecture, structure, and codebase health of the project.</p>
+        <div class="stats-bar">
+            <div class="stat">
+                <div class="stat-value">156</div>
+                <div class="stat-label">Source Files</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">42</div>
+                <div class="stat-label">Components</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">18</div>
+                <div class="stat-label">API Routes</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">89%</div>
+                <div class="stat-label">Test Coverage</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- IMPORTANT: All card preview SVG icons must use ONLY currentColor (no hardcoded colors) -->
+        <h3 class="section-title">Architecture & Structure</h3>
+        <div class="viz-grid">
+            <a href="component-hierarchy.html" class="viz-card">
+                <div class="viz-preview">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M32 8 L56 20 L56 44 L32 56 L8 44 L8 20 Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M32 20 L44 26 L44 38 L32 44 L20 38 L20 26 Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        <line x1="32" y1="8" x2="32" y2="20" stroke="currentColor" stroke-width="1.5"/>
+                        <line x1="56" y1="20" x2="44" y2="26" stroke="currentColor" stroke-width="1.5"/>
+                        <line x1="8" y1="20" x2="20" y2="26" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <div class="viz-content">
+                    <div class="viz-title">Component Hierarchy</div>
+                    <div class="viz-desc">Treemap visualization of components organized by feature domain and size.</div>
+                    <div class="viz-tags">
+                        <span class="viz-tag">42 Components</span>
+                        <span class="viz-tag">React</span>
+                        <span class="viz-tag">Treemap</span>
+                    </div>
+                </div>
+            </a>
+            <a href="dependencies.html" class="viz-card">
+                <div class="viz-preview">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="22" y="6" width="20" height="12" rx="2"/>
+                        <rect x="6" y="26" width="18" height="12" rx="2"/>
+                        <rect x="40" y="26" width="18" height="12" rx="2"/>
+                        <rect x="6" y="46" width="18" height="12" rx="2"/>
+                        <rect x="40" y="46" width="18" height="12" rx="2"/>
+                        <line x1="32" y1="18" x2="15" y2="26"/>
+                        <line x1="32" y1="18" x2="49" y2="26"/>
+                        <line x1="15" y1="38" x2="15" y2="46"/>
+                        <line x1="49" y1="38" x2="49" y2="46"/>
+                    </svg>
+                </div>
+                <div class="viz-content">
+                    <div class="viz-title">Dependency Graph</div>
+                    <div class="viz-desc">Network visualization of npm packages organized by category with version info.</div>
+                    <div class="viz-tags">
+                        <span class="viz-tag">35 Packages</span>
+                        <span class="viz-tag">Dependencies</span>
+                        <span class="viz-tag">Network</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <h3 class="section-title">Codebase Analytics</h3>
+        <div class="viz-grid">
+            <a href="codebase-health.html" class="viz-card">
+                <div class="viz-preview">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor">
+                        <circle cx="32" cy="32" r="22" fill="none" stroke-width="4" stroke-dasharray="110 138"/>
+                        <text x="32" y="36" text-anchor="middle" font-size="16" font-weight="bold" stroke="none">78</text>
+                        <circle cx="20" cy="8" r="3"/>
+                        <circle cx="52" cy="20" r="3"/>
+                        <circle cx="52" cy="44" r="3"/>
+                        <circle cx="20" cy="56" r="3"/>
+                    </svg>
+                </div>
+                <div class="viz-content">
+                    <div class="viz-title">Codebase Health Score</div>
+                    <div class="viz-desc">Health metrics calculated from source code analysis: stability, maintainability, and collaboration.</div>
+                    <div class="viz-tags">
+                        <span class="viz-tag">Health Score</span>
+                        <span class="viz-tag">Metrics</span>
+                        <span class="viz-tag">Analysis</span>
+                    </div>
+                </div>
+            </a>
+            <a href="file-distribution.html" class="viz-card">
+                <div class="viz-preview">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor">
+                        <rect x="8" y="36" width="10" height="20" rx="1"/>
+                        <rect x="22" y="24" width="10" height="32" rx="1"/>
+                        <rect x="36" y="14" width="10" height="42" rx="1"/>
+                        <rect x="50" y="28" width="10" height="28" rx="1"/>
+                        <line x1="4" y1="58" x2="60" y2="58" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <div class="viz-content">
+                    <div class="viz-title">File Distribution</div>
+                    <div class="viz-desc">Bar chart showing file counts by type and directory across the codebase.</div>
+                    <div class="viz-tags">
+                        <span class="viz-tag">156 Files</span>
+                        <span class="viz-tag">Distribution</span>
+                        <span class="viz-tag">Chart</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Generated from project analysis | Sample Report Dashboard</p>
+    </div>
+
+    <style>
+        .logo-container {
+            margin-bottom: 20px;
+        }
+        .sample-logo {
+            width: 280px;
+            height: auto;
+            color: var(--color-primary);
+        }
+        .theme-label {
+            display: none;
+        }
+        @media (min-width: 768px) {
+            .theme-label {
+                display: inline;
+            }
+        }
+    </style>
+</body>
+</html>

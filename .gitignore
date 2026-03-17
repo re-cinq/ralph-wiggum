@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Legacy patterns
+.repos/
+.temp-prompt.txt
+
+# OS
+.DS_Store
+stats.json

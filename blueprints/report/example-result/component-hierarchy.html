@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Component Hierarchy</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+        }
+        .view-toggle button {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border);
+            color: var(--color-text-primary);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .view-toggle button:hover, .view-toggle button.active {
+            background: var(--color-button);
+            border-color: var(--color-button);
+            color: #ffffff;
+        }
+        .comp-container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+        .sidebar {
+            width: 320px;
+            background: var(--color-bg-card);
+            border-right: 1px solid var(--color-border-light);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .sidebar h3 {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+        .feature-list { list-style: none; }
+        .feature-item {
+            padding: 10px 12px;
+            margin-bottom: 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .feature-item:hover { background: var(--color-bg-card-hover); }
+        .feature-item.selected {
+            background: rgba(10, 147, 237, 0.2);
+            border-left: 3px solid var(--color-button);
+        }
+        .feature-name { font-size: 13px; }
+        .component-count {
+            background: var(--color-bg-card-hover);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: var(--color-button);
+        }
+        #chart {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .node { cursor: pointer; }
+        .node text { font-size: 10px; fill: #fff; }
+        .tooltip {
+            background: var(--color-bg-sidebar);
+            border: 1px solid var(--color-border);
+        }
+        .tooltip.visible { opacity: 1; }
+        .tooltip h4 {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--color-button);
+        }
+        .tooltip p {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            line-height: 1.5;
+            margin-bottom: 5px;
+        }
+        .tooltip .tag {
+            display: inline-block;
+            background: rgba(10, 147, 237, 0.2);
+            color: var(--color-button);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-right: 5px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--color-border-light);
+        }
+        .stat-card {
+            background: var(--color-bg-card-hover);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--color-button);
+        }
+        .stat-label {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        #treemap, #sunburst { width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Component Hierarchy</h1>
+            <p>100+ React components organized by feature domain</p>
+        </div>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>←</span> Index</a>
+            <div class="view-toggle">
+                <button class="active" onclick="showView('sunburst')">Sunburst</button>
+                <button onclick="showView('treemap')">Treemap</button>
+            </div>
+        </div>
+    </div>
+    <div class="comp-container">
+        <div class="sidebar">
+            <h3>Features by Components</h3>
+            <ul class="feature-list" id="featureList"></ul>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">100+</div>
+                    <div class="stat-label">Components</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">34</div>
+                    <div class="stat-label">Features</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">13</div>
+                    <div class="stat-label">Pickers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">11</div>
+                    <div class="stat-label">Widgets</div>
+                </div>
+            </div>
+        </div>
+        <div id="chart"></div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const data = {
+            name: "Sample Platform",
+            children: [
+                {
+                    name: "Authentication",
+                    color: "#f00046",
+                    children: [
+                        { name: "LoginScreen", type: "screen", size: 3 },
+                        { name: "LoginDialog", type: "dialog", size: 2 },
+                        { name: "LoginForm", type: "form", size: 2 },
+                        { name: "SignupForm", type: "form", size: 3 },
+                        { name: "PasswordResetForm", type: "form", size: 2 },
+                        { name: "FullscreenDialog", type: "layout", size: 1 }
+                    ]
+                },
+                {
+                    name: "Dashboard",
+                    color: "#0a93ed",
+                    children: [
+                        { name: "DashboardScreen", type: "screen", size: 4 },
+                        { name: "HeroMap", type: "map", size: 3 },
+                        { name: "BunkerPriceWidget", type: "widget", size: 2 },
+                        { name: "HolidayWidget", type: "widget", size: 1 },
+                        { name: "NewsWidget", type: "widget", size: 2 },
+                        { name: "WorldClockWidget", type: "widget", size: 2 },
+                        { name: "ProjectsWidget", type: "widget", size: 2 },
+                        { name: "NewModelWidget", type: "widget", size: 2 },
+                        { name: "WeatherWidget", type: "widget", size: 2 },
+                        { name: "MyEntitysWidget", type: "widget", size: 2 },
+                        { name: "NotificationsWidget", type: "widget", size: 2 }
+                    ]
+                },
+                {
+                    name: "Portfolio",
+                    color: "#3cc86b",
+                    children: [
+                        { name: "PortfolioScreen", type: "screen", size: 4 },
+                        { name: "PortfolioGrid", type: "grid", size: 3 },
+                        { name: "PortfolioMap", type: "map", size: 3 },
+                        { name: "ModelForm", type: "form", size: 4 },
+                        { name: "EntityForm", type: "form", size: 4 },
+                        { name: "BulkOperationsMenu", type: "menu", size: 2 },
+                        { name: "ExcelImportModal", type: "modal", size: 3 },
+                        { name: "SubPortfolioTabs", type: "tabs", size: 2 }
+                    ]
+                },
+                {
+                    name: "Projects",
+                    color: "#0064b4",
+                    children: [
+                        { name: "ProjectOverviewScreen", type: "screen", size: 3 },
+                        { name: "ProjectDetailScreen", type: "screen", size: 5 },
+                        { name: "ProjectCreateModal", type: "modal", size: 3 },
+                        { name: "ShortlistManagement", type: "component", size: 4 },
+                        { name: "ProjectMap", type: "map", size: 3 },
+                        { name: "DocumentsSection", type: "section", size: 2 },
+                        { name: "CommentsSection", type: "section", size: 2 }
+                    ]
+                },
+                {
+                    name: "Calculators",
+                    color: "#ff8e23",
+                    children: [
+                        { name: "DistanceCalculatorScreen", type: "screen", size: 4 },
+                        { name: "VoyageCalculatorScreen", type: "screen", size: 6 },
+                        { name: "TimeCharterCalculatorScreen", type: "screen", size: 4 },
+                        { name: "MultiCalculatorScreen", type: "screen", size: 5 },
+                        { name: "VoyageTimeline", type: "component", size: 4 },
+                        { name: "FinanceOverviewChart", type: "chart", size: 3 },
+                        { name: "BunkerCostBreakdown", type: "component", size: 2 },
+                        { name: "RouteConstraints", type: "form", size: 2 }
+                    ]
+                },
+                {
+                    name: "Market Intelligence",
+                    color: "#438a7e",
+                    children: [
+                        { name: "CircularInboxScreen", type: "screen", size: 5 },
+                        { name: "CircularGrid", type: "grid", size: 4 },
+                        { name: "CircularMap", type: "map", size: 4 },
+                        { name: "SubMarketTabs", type: "tabs", size: 2 },
+                        { name: "CircularStatsScreen", type: "screen", size: 4 },
+                        { name: "TopTickerChart", type: "chart", size: 2 },
+                        { name: "TimeSeriesChart", type: "chart", size: 3 },
+                        { name: "TopTenChart", type: "chart", size: 2 },
+                        { name: "DayOfWeekChart", type: "chart", size: 2 },
+                        { name: "TradingAreaMap", type: "map", size: 3 }
+                    ]
+                },
+                {
+                    name: "Negotiations",
+                    color: "#f75f4e",
+                    children: [
+                        { name: "NegotiationOverviewScreen", type: "screen", size: 3 },
+                        { name: "NegotiationCreateScreen", type: "screen", size: 4 },
+                        { name: "NegotiationDetailScreen", type: "screen", size: 6 },
+                        { name: "NegotiationHeader", type: "component", size: 2 },
+                        { name: "NegotiationSteps", type: "component", size: 2 },
+                        { name: "NegotiationTermArea", type: "component", size: 4 },
+                        { name: "TermItem", type: "component", size: 2 },
+                        { name: "NegotiationSubject", type: "component", size: 2 },
+                        { name: "NegotiationHistory", type: "component", size: 3 },
+                        { name: "ContractTemplates", type: "modal", size: 3 },
+                        { name: "PDFExporter", type: "utility", size: 3 }
+                    ]
+                },
+                {
+                    name: "Database",
+                    color: "#607d8b",
+                    children: [
+                        { name: "ModelDatabaseScreen", type: "screen", size: 4 },
+                        { name: "ModelDetailScreen", type: "screen", size: 5 },
+                        { name: "PortDatabaseScreen", type: "screen", size: 3 },
+                        { name: "PortDetailScreen", type: "screen", size: 4 },
+                        { name: "ModelGrid", type: "grid", size: 3 },
+                        { name: "SampleMap", type: "map", size: 6 }
+                    ]
+                },
+                {
+                    name: "Search",
+                    color: "#40a2ff",
+                    children: [
+                        { name: "SearchModalScreen", type: "modal", size: 3 },
+                        { name: "SearchScreen", type: "screen", size: 3 },
+                        { name: "SearchGrid", type: "grid", size: 2 },
+                        { name: "ModelPicker", type: "picker", size: 2 },
+                        { name: "PortPicker", type: "picker", size: 2 },
+                        { name: "EntityPicker", type: "picker", size: 2 },
+                        { name: "ProjectPicker", type: "picker", size: 2 },
+                        { name: "ContactPicker", type: "picker", size: 2 },
+                        { name: "UserPicker", type: "picker", size: 2 },
+                        { name: "AdminPicker", type: "picker", size: 2 },
+                        { name: "DesignTypePicker", type: "picker", size: 2 },
+                        { name: "CompanyPicker", type: "picker", size: 2 },
+                        { name: "AISModelPicker", type: "picker", size: 2 }
+                    ]
+                },
+                {
+                    name: "Settings",
+                    color: "#00467e",
+                    children: [
+                        { name: "UserSettingsScreen", type: "screen", size: 4 },
+                        { name: "CompanySettingsScreen", type: "screen", size: 5 },
+                        { name: "SubscriptionScreen", type: "screen", size: 4 },
+                        { name: "ContactsScreen", type: "screen", size: 3 },
+                        { name: "NotificationScreen", type: "screen", size: 3 },
+                        { name: "SettingsCard", type: "component", size: 1 }
+                    ]
+                },
+                {
+                    name: "Admin",
+                    color: "#ffbf00",
+                    children: [
+                        { name: "CompaniesAdminScreen", type: "screen", size: 3 },
+                        { name: "UsersAdminScreen", type: "screen", size: 3 },
+                        { name: "ContractAdminScreen", type: "screen", size: 3 },
+                        { name: "PortsAdminScreen", type: "screen", size: 4 },
+                        { name: "TemplatesAdminScreen", type: "screen", size: 4 },
+                        { name: "ParserMonitorScreen", type: "screen", size: 3 }
+                    ]
+                },
+                {
+                    name: "Shared",
+                    color: "#607d8b",
+                    children: [
+                        { name: "FilterProvider", type: "provider", size: 4 },
+                        { name: "SampleGrid", type: "grid", size: 4 },
+                        { name: "ExportReportsModal", type: "modal", size: 3 },
+                        { name: "DesktopRequired", type: "guard", size: 1 },
+                        { name: "PremiumRoute", type: "guard", size: 2 },
+                        { name: "ProtectedRoute", type: "guard", size: 2 },
+                        { name: "ErrorBoundary", type: "boundary", size: 2 },
+                        { name: "LoadingSkeletons", type: "skeleton", size: 2 }
+                    ]
+                }
+            ]
+        };
+
+        const componentTypes = {
+            screen: { label: "Screen", color: "#0a93ed" },
+            form: { label: "Form", color: "#40a2ff" },
+            modal: { label: "Modal", color: "#438a7e" },
+            grid: { label: "Grid", color: "#ffbf00" },
+            map: { label: "Map", color: "#607d8b" },
+            widget: { label: "Widget", color: "#f75f4e" },
+            chart: { label: "Chart", color: "#0064b4" },
+            picker: { label: "Picker", color: "#3cc86b" },
+            component: { label: "Component", color: "#40a2ff" },
+            provider: { label: "Provider", color: "#ff8e23" },
+            guard: { label: "Guard", color: "#f00046" },
+            utility: { label: "Utility", color: "#607d8b" },
+            section: { label: "Section", color: "#8a8a8a" },
+            tabs: { label: "Tabs", color: "#438a7e" },
+            menu: { label: "Menu", color: "#ff8e23" },
+            layout: { label: "Layout", color: "#0073cb" },
+            boundary: { label: "Boundary", color: "#f00046" },
+            skeleton: { label: "Skeleton", color: "#8a8a8a" },
+            dialog: { label: "Dialog", color: "#0064b4" }
+        };
+
+        // Build feature list
+        const featureList = document.getElementById('featureList');
+        data.children.forEach(feature => {
+            const li = document.createElement('li');
+            li.className = 'feature-item';
+            li.innerHTML = `
+                <span class="feature-name">${feature.name}</span>
+                <span class="component-count">${feature.children.length}</span>
+            `;
+            li.onclick = () => highlightFeature(feature.name);
+            featureList.appendChild(li);
+        });
+
+        const tooltip = document.getElementById('tooltip');
+        const chart = document.getElementById('chart');
+        let currentView = 'sunburst';
+
+        function showView(view) {
+            currentView = view;
+            document.querySelectorAll('.view-toggle button').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.toLowerCase() === view);
+            });
+            if (view === 'sunburst') {
+                renderSunburst();
+            } else {
+                renderTreemap();
+            }
+        }
+
+        function renderSunburst() {
+            chart.innerHTML = '';
+            const width = Math.min(chart.clientWidth, chart.clientHeight) - 40;
+            const radius = width / 2;
+
+            const svg = d3.select('#chart')
+                .append('svg')
+                .attr('width', width)
+                .attr('height', width)
+                .append('g')
+                .attr('transform', `translate(${width / 2},${width / 2})`);
+
+            const partition = d3.partition()
+                .size([2 * Math.PI, radius]);
+
+            const root = d3.hierarchy(data)
+                .sum(d => d.size || 0)
+                .sort((a, b) => b.value - a.value);
+
+            partition(root);
+
+            const arc = d3.arc()
+                .startAngle(d => d.x0)
+                .endAngle(d => d.x1)
+                .innerRadius(d => d.y0)
+                .outerRadius(d => d.y1 - 1);
+
+            const color = d3.scaleOrdinal()
+                .domain(data.children.map(d => d.name))
+                .range(data.children.map(d => d.color));
+
+            svg.selectAll('path')
+                .data(root.descendants().filter(d => d.depth))
+                .enter()
+                .append('path')
+                .attr('d', arc)
+                .attr('fill', d => {
+                    let node = d;
+                    while (node.depth > 1) node = node.parent;
+                    return node.data.color || '#666';
+                })
+                .attr('fill-opacity', d => d.depth === 1 ? 1 : 0.7)
+                .attr('stroke', '#1a1a2e')
+                .attr('stroke-width', 1)
+                .style('cursor', 'pointer')
+                .on('mouseover', function(event, d) {
+                    d3.select(this).attr('fill-opacity', 1);
+                    const typeInfo = componentTypes[d.data.type] || { label: 'Component', color: '#666' };
+                    tooltip.innerHTML = `
+                        <h4>${d.data.name}</h4>
+                        <p><span class="tag">${typeInfo.label}</span></p>
+                        ${d.depth === 1 ? `<p>Components: ${d.children ? d.children.length : 0}</p>` : ''}
+                        ${d.parent ? `<p>Feature: ${d.parent.data.name}</p>` : ''}
+                    `;
+                    tooltip.style.left = (event.pageX + 10) + 'px';
+                    tooltip.style.top = (event.pageY + 10) + 'px';
+                    tooltip.classList.add('visible');
+                })
+                .on('mouseout', function(event, d) {
+                    d3.select(this).attr('fill-opacity', d.depth === 1 ? 1 : 0.7);
+                    tooltip.classList.remove('visible');
+                });
+
+            // Add labels for features
+            svg.selectAll('text')
+                .data(root.descendants().filter(d => d.depth === 1 && d.x1 - d.x0 > 0.2))
+                .enter()
+                .append('text')
+                .attr('transform', d => {
+                    const angle = (d.x0 + d.x1) / 2 * 180 / Math.PI - 90;
+                    const r = (d.y0 + d.y1) / 2;
+                    return `rotate(${angle}) translate(${r},0) rotate(${angle > 90 ? 180 : 0})`;
+                })
+                .attr('dy', '0.35em')
+                .attr('text-anchor', 'middle')
+                .attr('fill', '#fff')
+                .attr('font-size', '10px')
+                .attr('font-weight', '600')
+                .text(d => d.data.name);
+        }
+
+        function renderTreemap() {
+            chart.innerHTML = '';
+            const width = chart.clientWidth - 40;
+            const height = chart.clientHeight - 40;
+
+            const svg = d3.select('#chart')
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height);
+
+            const treemap = d3.treemap()
+                .size([width, height])
+                .padding(2)
+                .round(true);
+
+            const root = d3.hierarchy(data)
+                .sum(d => d.size || 0)
+                .sort((a, b) => b.value - a.value);
+
+            treemap(root);
+
+            const leaf = svg.selectAll('g')
+                .data(root.leaves())
+                .enter()
+                .append('g')
+                .attr('transform', d => `translate(${d.x0},${d.y0})`);
+
+            leaf.append('rect')
+                .attr('width', d => d.x1 - d.x0)
+                .attr('height', d => d.y1 - d.y0)
+                .attr('fill', d => {
+                    let node = d;
+                    while (node.depth > 1) node = node.parent;
+                    return node.data.color || '#666';
+                })
+                .attr('fill-opacity', 0.8)
+                .attr('stroke', '#1a1a2e')
+                .style('cursor', 'pointer')
+                .on('mouseover', function(event, d) {
+                    d3.select(this).attr('fill-opacity', 1);
+                    const typeInfo = componentTypes[d.data.type] || { label: 'Component', color: '#666' };
+                    tooltip.innerHTML = `
+                        <h4>${d.data.name}</h4>
+                        <p><span class="tag">${typeInfo.label}</span></p>
+                        <p>Feature: ${d.parent.data.name}</p>
+                    `;
+                    tooltip.style.left = (event.pageX + 10) + 'px';
+                    tooltip.style.top = (event.pageY + 10) + 'px';
+                    tooltip.classList.add('visible');
+                })
+                .on('mouseout', function() {
+                    d3.select(this).attr('fill-opacity', 0.8);
+                    tooltip.classList.remove('visible');
+                });
+
+            leaf.append('text')
+                .attr('x', 4)
+                .attr('y', 14)
+                .attr('fill', '#fff')
+                .attr('font-size', '10px')
+                .text(d => {
+                    const width = d.x1 - d.x0;
+                    if (width < 60) return '';
+                    const name = d.data.name;
+                    return width < 100 ? name.substring(0, 10) + '...' : name;
+                });
+        }
+
+        function highlightFeature(name) {
+            document.querySelectorAll('.feature-item').forEach(item => {
+                item.classList.toggle('selected', item.querySelector('.feature-name').textContent === name);
+            });
+        }
+
+        // Initial render
+        renderSunburst();
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            if (currentView === 'sunburst') {
+                renderSunburst();
+            } else {
+                renderTreemap();
+            }
+        });
+    </script>
+</body>
+</html>

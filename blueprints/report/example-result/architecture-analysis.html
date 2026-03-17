@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The State of Sample's Frontend - An Architectural Review</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .article-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+        .article-hero {
+            margin-bottom: 50px;
+            padding-bottom: 40px;
+            border-bottom: 1px solid var(--color-border);
+        }
+        .article-title {
+            font-size: 42px;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 20px;
+            color: var(--color-text-primary);
+        }
+        .article-subtitle {
+            font-size: 20px;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+        }
+        .article-meta {
+            display: flex;
+            gap: 30px;
+            margin-top: 25px;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+        .article-content {
+            font-size: 17px;
+            line-height: 1.8;
+            color: var(--color-text-primary);
+        }
+        .article-content p {
+            margin-bottom: 24px;
+        }
+        .article-content h2 {
+            font-size: 28px;
+            font-weight: 600;
+            margin: 50px 0 25px;
+            color: var(--color-text-primary);
+        }
+        .article-content h3 {
+            font-size: 22px;
+            font-weight: 600;
+            margin: 40px 0 20px;
+            color: var(--color-text-primary);
+        }
+        .article-content a {
+            color: var(--color-button);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.2s;
+        }
+        .article-content a:hover {
+            border-bottom-color: var(--color-button);
+        }
+        .pull-quote {
+            font-size: 24px;
+            font-weight: 500;
+            font-style: italic;
+            color: var(--color-primary);
+            padding: 30px 0;
+            margin: 40px 0;
+            border-top: 3px solid var(--color-primary);
+            border-bottom: 1px solid var(--color-border);
+            line-height: 1.5;
+        }
+        .info-svg {
+            width: 100%;
+            margin: 20px 0;
+            background: var(--color-bg-canvas);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid var(--color-border-light);
+        }
+        .info-svg text {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            fill: var(--color-text-secondary);
+        }
+        .info-svg .label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .info-svg .sub-label {
+            font-size: 11px;
+        }
+        .info-svg .main-box {
+            fill: var(--color-bg-card);
+            stroke: var(--color-border);
+            stroke-width: 1;
+        }
+        .info-svg .node-box {
+            fill: #3a4a68;
+            stroke: #5a7a98;
+        }
+        .info-svg .php-box {
+            fill: #4F5B93;
+            stroke: #787CB5;
+        }
+        .info-svg .flag-box {
+            fill: var(--color-warning-bg);
+            stroke: var(--color-warning);
+        }
+        .info-svg .line {
+            stroke: var(--color-border-light);
+            stroke-width: 1.5;
+            stroke-dasharray: 3 3;
+        }
+        .info-svg .arrow {
+            fill: var(--color-border-light);
+        }
+        .info-svg .code-text {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+            font-size: 11px;
+            fill: var(--color-text-primary);
+        }
+        .info-svg .shield {
+            fill: var(--color-primary-bg);
+            stroke: var(--color-primary);
+            stroke-width: 2;
+        }
+        .info-svg .hole {
+            fill: var(--color-bg-canvas);
+            stroke: var(--color-danger);
+            stroke-width: 1.5;
+        }
+        .info-svg .danger-text {
+            fill: var(--color-danger);
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .stat-inline {
+            display: inline-block;
+            background: var(--color-primary-bg);
+            color: var(--color-primary);
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 15px;
+        }
+        .diagram-card {
+            background: var(--color-bg-card);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 25px;
+            margin: 35px 0;
+        }
+        .diagram-card h4 {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--color-text-secondary);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--color-border);
+        }
+        .layers-diagram {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .layer-bar {
+            background: var(--color-bg-card-hover);
+            border: 1px solid var(--color-border-light);
+            border-radius: 6px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid var(--color-button);
+        }
+        .layer-bar.warning {
+            border-left-color: var(--color-warning);
+        }
+        .layer-bar.success {
+            border-left-color: var(--color-success);
+        }
+        .layer-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--color-text-primary);
+        }
+        .layer-tech {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            background: var(--color-bg-card);
+            padding: 3px 10px;
+            border-radius: 4px;
+            border: 1px solid var(--color-border-light);
+        }
+        .comparison-flow {
+            display: flex;
+            align-items: stretch;
+            gap: 15px;
+            padding: 10px 0;
+        }
+        .flow-box {
+            background: var(--color-bg-card-hover);
+            border-radius: 10px;
+            padding: 25px 20px;
+            text-align: center;
+            flex: 1;
+            border: 1px solid var(--color-border);
+        }
+        .flow-box.current {
+            background: var(--color-primary-bg);
+            border-color: var(--color-primary);
+        }
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            font-size: 20px;
+            color: var(--color-text-secondary);
+            opacity: 0.5;
+        }
+        .flow-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-text-secondary);
+            margin-bottom: 8px;
+        }
+        .flow-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--color-button);
+        }
+        .flow-box.current .flow-value {
+            color: var(--color-primary);
+        }
+        .verdict-card {
+            background: var(--color-bg-card);
+            border: 1px solid var(--color-border);
+            border-left: 4px solid var(--color-warning);
+            border-radius: 8px;
+            padding: 25px 30px;
+            margin: 40px 0;
+        }
+        .verdict-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--color-warning);
+            margin-bottom: 12px;
+        }
+        .verdict-text {
+            font-size: 16px;
+            line-height: 1.7;
+            color: var(--color-text-primary);
+        }
+        .reference-card {
+            display: flex;
+            align-items: center;
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 30px 0;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            gap: 16px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .reference-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--color-primary);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+        .reference-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, rgba(0, 100, 180, 0.08) 0%, rgba(10, 147, 237, 0.12) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .reference-icon svg {
+            width: 32px;
+            height: 32px;
+            stroke: var(--color-primary);
+            stroke-width: 1.5;
+            fill: none;
+        }
+        .reference-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .reference-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--color-text-primary);
+            margin-bottom: 4px;
+        }
+        .reference-desc {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+        @media (max-width: 600px) {
+            .article-container {
+                padding: 40px 20px;
+            }
+            .article-title {
+                font-size: 32px;
+            }
+            .pull-quote {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Architecture Analysis</h1>
+            <p>An opinionated review of the Sample frontend</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+
+    <article class="article-container">
+        <header class="article-hero">
+            <h1 class="article-title">The Price of Velocity: An Architectural Essay on the Sample Frontend</h1>
+            <p class="article-subtitle">An in-depth analysis of the Sample platform's technical specifications, revealing how a relentless pursuit of feature delivery has resulted in a complex architecture laden with significant, systemic technical debt.</p>
+            <div class="article-meta">
+                <span>Source: /test/spec/*.md</span>
+                <span>December 2025</span>
+            </div>
+        </header>
+
+        <div class="article-content">
+            <p>The Sample frontend architecture, as documented in its specifications, presents a compelling case study in the accumulation of technical debt. It is the story of a platform that, in its quest for rapid feature development, has prioritized velocity over architectural coherence. The result is a system that is undoubtedly functional and feature-rich, but one that carries the significant weight of its past decisions. An analysis of the specifications, particularly for critical modules like user authentication, reveals an architecture struggling with fragmentation, leaky abstractions, and alarming gaps in security design. This essay will argue that the short-term gains from these pragmatic choices have created long-term challenges that now threaten the platform's maintainability, stability, and security.</p>
+
+            <div class="pull-quote">
+                The architectural patterns observed are not the result of a singular, flawed design, but the cumulative effect of many small, seemingly rational decisions made in isolation.
+            </div>
+
+            <h2>The Two-Headed Beast: A Backend Divided</h2>
+            <p>The most significant architectural challenge is the platform's reliance on a dual-backend system: a legacy <strong>Backend (PHP)</strong> application coexisting with a newer <strong>Node.js</strong> service. This pattern typically emerges from a desire to innovate without undertaking a risky rewrite of a stable monolith. While logical in theory, the implementation details documented in the `feature-authentication.md` spec reveal a deeply problematic reality.</p>
+            <p>The frontend is forced to be explicitly aware of this backend schism. Consider the React Query mutation for handling a user login:</p>
+            <pre><code>const loginMutation = useMutation({
+  mutationFn: async (loginRequest) => {
+    if (useNodeAuth) { // Feature flag check
+      return await nodeBackendApi.login({body: loginRequest});
+    } else {
+      return await backendApi.login({loginRequest});
+    }
+  },
+  // ...
+});</code></pre>
+            <p>This `if` statement, residing within the client application, is a textbook example of a leaky abstraction. The frontend, which should communicate with a single, unified API, is instead burdened with the responsibility of routing its own requests based on a feature flag. This has several corrosive effects: it increases the cognitive load on developers, creates two separate paths for testing and debugging, and introduces the risk of divergence, where the behavior of the two backends can drift apart over time. The problem is compounded by the fact that the specifications themselves list the exact API endpoints for both backends as "Unknown/To Investigate," signaling a critical lack of a unified API contract and a breakdown in communication between frontend and backend domains.</p>
+
+            <svg viewBox="0 0 400 180" class="info-svg">
+                <rect x="1" y="1" width="398" height="178" rx="8" class="main-box" />
+                <text x="15" y="25" class="label">Leaky Abstraction: Dual Backend Routing</text>
+
+                <rect x="30" y="60" width="100" height="40" rx="4" class="main-box" />
+                <text x="40" y="85" class="code-text">React Client</text>
+
+                <rect x="270" y="40" width="100" height="40" rx="4" class="node-box" />
+                <text x="285" y="65" class="code-text" fill="#fff">Node.js API</text>
+
+                <rect x="270" y="100" width="100" height="40" rx="4" class="php-box" />
+                <text x="280" y="125" class="code-text" fill="#fff">Backend API</text>
+
+                <rect x="160" y="70" width="80" height="20" rx="4" class="flag-box" />
+                <text x="168" y="83" class="code-text" fill="#000" font-size="10">if (useNodeAuth)</text>
+
+                <path d="M 130 80 L 160 80" class="line" />
+                <polygon points="155,77 160,80 155,83" class="arrow" />
+
+                <path d="M 240 80 L 270 60" class="line" />
+                <polygon points="265,63 270,60 267,55" class="arrow" />
+                <text x="245" y="70" class="sub-label">true</text>
+
+                <path d="M 240 80 L 270 120" class="line" />
+                <polygon points="265,117 270,120 267,125" class="arrow" />
+                <text x="245" y="110" class="sub-label">false</text>
+            </svg>
+
+            <a href="tech-comparison.html" class="reference-card">
+                <div class="reference-icon">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="10" y="36" width="10" height="20" rx="1"/>
+                        <rect x="27" y="24" width="10" height="32" rx="1"/>
+                        <rect x="44" y="14" width="10" height="42" rx="1"/>
+                        <line x1="6" y1="58" x2="58" y2="58"/>
+                    </svg>
+                </div>
+                <div class="reference-content">
+                    <div class="reference-title">Technology Comparison Report</div>
+                    <div class="reference-desc">This report visualizes the traffic split between the Backend and Node.js backends.</div>
+                </div>
+            </a>
+
+            <h2>A House Divided: Fragmentation in the UI Layer</h2>
+            <p>This pattern of fragmentation extends deep into the UI layer. The specifications call for a mix of <strong>Ant Design</strong> for the component library, <strong>Styled Components</strong> for dynamic styling, and <strong>SCSS</strong> for file-based styles. While each tool is powerful, their combined use without clear governance creates a chaotic and inconsistent developer experience. The `feature-authentication.md` spec provides a perfect microcosm of this issue. In the "Styling & Visual Design" section, it documents a "Forgot password" link whose color is defined by a CSS variable (`var(--color-gray-2)`) while its hover state is a hard-coded hex value (`#69bbff`).</p>
+            <p>This is more than a cosmetic inconsistency. It is a symptom of entropy. When there is no single source of truth for design tokens, the UI inevitably drifts. A simple task like updating a brand color or implementing a dark theme becomes a monumental effort, requiring developers to hunt through SCSS files, Styled Components definitions, and potentially even Ant Design theme overrides. This "death by a thousand cuts" slows development to a crawl and makes maintaining visual consistency nearly impossible.</p>
+
+            <svg viewBox="0 0 400 120" class="info-svg">
+                <rect x="1" y="1" width="398" height="118" rx="8" class="main-box" />
+                <text x="15" y="25" class="label">Styling Fragmentation</text>
+
+                <rect x="30" y="50" width="100" height="40" rx="4" class="main-box" />
+                <text x="45" y="75" class="code-text">Component</text>
+
+                <path d="M 130 70 L 180 70" class="line" />
+                <polygon points="175,67 180,70 175,73" class="arrow" />
+
+                <text x="200" y="50" class="code-text">var(--color-gray-2)</text>
+                <text x="200" y="70" class="code-text" fill="#69bbff">#69bbff (hover)</text>
+                <text x="200" y="90" class="code-text">theme.js (AntD)</text>
+
+                <text x="320" y="50" class="sub-label">SCSS file</text>
+                <text x="320" y="70" class="sub-label">Styled Comp.</text>
+                <text x="320" y="90" class="sub-label">JS Object</text>
+            </svg>
+
+            <h2>Case Study: The `SampleMap` God Component</h2>
+            <p>If the dual-backend system is the platform's divided brain, then the `SampleMap` component is its overburdened central nervous system. In many applications, the most critical and dangerous component is the central data grid—the nexus through which all data is displayed, sorted, and filtered. For Sample, that component is the map. It is a "God Component" of staggering complexity, a single feature that has absorbed so many responsibilities that it has become a microcosm of the platform's wider architectural struggles and its most significant point of failure.</p>
+            <p>The feature boasts an impressive 11 different usage profiles, from displaying simple vessel positions to enabling complex, multi-layered geospatial analysis with lasso selection and weather overlays. However, the implementation details reveal the price of this flexibility. The component is configured by over <strong>70 props</strong>, a number so large it signals a component that has grown far beyond a single, manageable responsibility. This excessive API surface makes the component incredibly difficult to reason about, test, and maintain. A bug in one of its many modes can easily cascade and affect others, and onboarding a new developer to work on it would be a monumental task.</p>
+            <p>The map's data flow perfectly illustrates the platform's schizophrenic state management strategy. The specification shows that the map sources its data from at least three different places:
+                <ul>
+                    <li><strong>React Query:</strong> Used for fetching and caching dynamic data like AIS vessel positions and user-specific map settings.</li>
+                    <li><strong>Redux:</strong> Used for sourcing more static, global data like port locations and trading area polygons.</li>
+                    <li><strong>Direct Props:</strong> Used for passing in one-off data like a specific vessel's route history.</li>
+                </ul>
+            This fractured data-sourcing model forces any developer working on the map to understand the intricacies of three separate data flow paradigms, significantly increasing cognitive load. Furthermore, the spec reveals the use of an imperative `mapApi` handle, an "escape hatch" that allows parent components to directly call methods on the map. While sometimes necessary, the existence of such an API is often a symptom of a component that has become too complex to be controlled through a declarative, props-based interface alone.
+            </p>
+
+            <svg viewBox="0 0 400 250" class="info-svg">
+                <rect x="1" y="1" width="398" height="248" rx="8" class="main-box"></rect>
+                <text x="15" y="25" class="label">SampleMap: The "God Component"</text>
+
+                <!-- Central SampleMap Component -->
+                <rect x="125" y="90" width="150" height="70" rx="4" class="main-box" style="stroke-width: 2; stroke: var(--color-danger);"></rect>
+                <text x="170" y="115" class="code-text">SampleMap</text>
+                <text x="155" y="135" class="danger-text" style="font-size: 10px;">(>70 Props)</text>
+
+                <!-- Data Sources -->
+                <g>
+                    <rect x="30" y="40" width="90" height="40" rx="4" class="node-box"></rect>
+                    <text x="40" y="60" class="code-text" fill="#fff">React Query</text>
+                    <text x="45" y="73" class="sub-label" fill="#ccc" style="font-size: 9px;">(Models)</text>
+                    <path d="M 75 80 L 125 105" class="line"></path>
+                    <polygon points="120,102 125,105 122,110" class="arrow"></polygon>
+                </g>
+                <g>
+                    <rect x="30" y="170" width="90" height="40" rx="4" class="node-box" style="fill: #884dff; stroke: #a374ff;"></rect>
+                    <text x="55" y="190" class="code-text" fill="#fff">Redux</text>
+                    <text x="50" y="203" class="sub-label" fill="#eee" style="font-size: 9px;">(Ports)</text>
+                    <path d="M 75 170 L 125 145" class="line"></path>
+                    <polygon points="120,148 125,145 122,140" class="arrow"></polygon>
+                </g>
+                <g>
+                    <rect x="280" y="40" width="90" height="40" rx="4" class="main-box"></rect>
+                    <text x="290" y="60" class="code-text">Direct Props</text>
+                    <text x="300" y="73" class="sub-label" style="font-size: 9px;">(Route)</text>
+                    <path d="M 280 60 L 275 105" class="line"></path>
+                    <polygon points="272,100 275,105 278,100" class="arrow"></polygon>
+                </g>
+
+                <!-- Imperative API Handle -->
+                <g>
+                    <rect x="280" y="170" width="90" height="40" rx="4" class="flag-box"></rect>
+                    <text x="295" y="190" class="code-text" fill="#000">mapApi</text>
+                    <text x="287" y="203" class="sub-label" fill="#333" style="font-size: 9px;">(Imperative)</text>
+                    <path d="M 280 180 L 275 145" class="line" style="stroke-dasharray: none; stroke: var(--color-warning);"></path>
+                    <polygon points="272,150 275,145 278,150" class="arrow" style="fill: var(--color-warning);"></polygon>
+                </g>
+            </svg>
+
+            <h2>The Unspecified Workhorse: The `DataGrid`</h2>
+            <p>If `SampleMap` is the central nervous system, the `DataGrid` is the platform's skeletal structure. In any data-intensive application, the data grid is the workhorse component, responsible for displaying, sorting, and filtering the vast majority of information presented to the user. Its performance and stability are critical. An analysis of the `frontend` directory confirms the existence of a `DataGrid` component, broken into constituent parts like `DataGridHeader` and `DataGridBody`, and used in critical areas like dashboard widgets (`WidgetDataGrid.tsx`).</p>
+            <p>Yet, unlike the map or authentication features, there is no corresponding specification document for the `DataGrid`. This omission is, in itself, a critical piece of information. It signifies the existence of a core, platform-wide component whose props, data requirements, and behavioral contracts are not formally documented. This leads to a dangerous reliance on "tribal knowledge," where developers must learn how to use the component by reading its source code or asking a more senior team member. This is a fragile and unscalable way to build software.</p>
+            <p>Without a formal specification, it is highly likely that the `DataGrid` is used inconsistently across the application. Different teams, facing different pressures, will inevitably use the component in slightly different ways, passing it data of varying shapes and extending it with one-off customizations. This leads to code rot and makes future refactoring a nightmare. A change intended to fix a bug in one grid could inadvertently break another in a completely different part of the application. The lack of a spec for such a foundational component is a significant source of risk and a powerful indicator of a development culture that prioritizes immediate delivery over long-term stability.</p>
+
+            <svg viewBox="0 0 400 220" class="info-svg">
+                <rect x="1" y="1" width="398" height="218" rx="8" class="main-box"></rect>
+                <text x="15" y="25" class="label">DataGrid: The Undocumented Core</text>
+
+                <!-- Central DataGrid Component -->
+                <rect x="150" y="80" width="100" height="50" rx="4" class="main-box" style="stroke-width: 2; stroke: var(--color-warning);"></rect>
+                <text x="170" y="100" class="code-text">DataGrid</text>
+                <text x="165" y="115" class="sub-label">(Workhorse)</text>
+
+                <!-- Missing Spec Warning -->
+                <rect x="130" y="145" width="140" height="30" rx="4" class="flag-box"></rect>
+                <text x="140" y="163" class="danger-text" style="fill: #000;">SPECIFICATION MISSING</text>
+
+                <!-- Feature Usages -->
+                <g>
+                    <rect x="30" y="40" width="90" height="30" rx="4" class="node-box"></rect>
+                    <text x="40" y="60" class="code-text" fill="#fff">My Entityes</text>
+                    <path d="M 75 70 L 150 90" class="line" style="stroke-dasharray: 2 2;"></path>
+                    <polygon points="145,87 150,90 147,95" class="arrow"></polygon>
+                </g>
+                <g>
+                    <rect x="30" y="150" width="90" height="30" rx="4" class="node-box"></rect>
+                    <text x="38" y="170" class="code-text" fill="#fff">Model DB</text>
+                    <path d="M 75 150 L 150 120" class="line" style="stroke-dasharray: 2 2;"></path>
+                    <polygon points="145,123 150,120 147,115" class="arrow"></polygon>
+                </g>
+                <g>
+                    <rect x="280" y="40" width="90" height="30" rx="4" class="node-box"></rect>
+                    <text x="290" y="60" class="code-text" fill="#fff">Dashboard</text>
+                    <path d="M 280 60 L 250 90" class="line" style="stroke-dasharray: 2 2;"></path>
+                    <polygon points="255,87 250,90 253,95" class="arrow"></polygon>
+                </g>
+                <g>
+                    <rect x="280" y="150" width="90" height="30" rx="4" class="node-box"></rect>
+                    <text x="295" y="170" class="code-text" fill="#fff">Contacts</text>
+                    <path d="M 280 160 L 250 120" class="line" style="stroke-dasharray: 2 2;"></path>
+                    <polygon points="255,123 250,120 253,115" class="arrow"></polygon>
+                </g>
+            </svg>
+
+            <h2>The Illusion of Type Safety</h2>
+            <p>The project's use of TypeScript is meant to provide a safety net, ensuring that data structures are consistent and preventing common runtime errors. However, a closer look at the specifications reveals that this safety is often an illusion. The benefits of TypeScript are systematically undermined by incomplete type definitions and a pervasive culture of "fix it later," as evidenced by numerous `TODO` comments and unresolved questions.</p>
+            <p>For example, the state object for the `SampleMap` component contains a property `selectedItems: SelectedItems`. Yet, nowhere in the extensive map specification is the `SelectedItems` type actually defined. It is a black box. For a developer trying to interact with this part of the state, it is functionally equivalent to `any`. This forces them to either guess the shape of the data or engage in defensive programming, defeating the entire purpose of a static type system. When types are not explicitly defined, `any` spreads through the codebase like a virus, eroding safety guarantees with every interaction.</p>
+            <p>This issue is magnified in the "Unknown/To Investigate" sections that litter the specifications. These are not mere suggestions for future improvement; they are high-level `TODO`s that represent fundamental, unresolved design decisions. The authentication spec alone lists over a dozen such points, ranging from the critical (how are tokens stored?) to the important (what is the logout implementation?). This practice of documenting what is *not* known, rather than defining what *should be*, creates a culture of deferred responsibility. It allows development to proceed quickly on a shaky foundation, leaving the most difficult and critical problems for an unspecified future. The codebase may compile without errors, but it is built on a foundation of unresolved questions and implicit `any`s, creating a brittle system where the next refactor or feature addition could lead to a cascade of unexpected failures.</p>
+            <h2>Willful Ignorance: The Security Blind Spots</h2>
+            <p>Perhaps the most concerning section of the entire specification analysis is the "Unknown/To Investigate" list within `feature-authentication.md`. It contains a list of P1, or critical, unanswered questions about the system's security:</p>
+            <ul>
+                <li><em>How is the session token stored? (localStorage, cookies, httpOnly?)</em></li>
+                <li><em>What happens on token expiration? Is there a refresh token mechanism?</em></li>
+                <li><em>How is CSRF protection implemented?</em></li>
+            </ul>
+            <p>These are not esoteric, edge-case concerns; they are chapter headings from "Web Security 101." That they are documented as "unknown" in a formal specification for the platform's primary authentication feature is a profound red flag. It suggests that security was not a foundational, "shift-left" concern, but an afterthought. The choice of token storage, for instance, has direct implications for the application's vulnerability to XSS attacks. The absence of a clear refresh token strategy can lead to poor user experience or insecure, long-lived access tokens. The lack of specified CSRF protection leaves the application open to a classic and dangerous attack vector. This is not just technical debt; it is a direct and immediate risk to the platform and its users.</p>
+
+            <svg viewBox="0 0 400 150" class="info-svg">
+                <rect x="1" y="1" width="398" height="148" rx="8" class="main-box" />
+                <text x="15" y="25" class="label">Security Posture: Critical Unknowns</text>
+
+                <path d="M 100 80 C 100 40, 300 40, 300 80 C 300 120, 100 120, 100 80 Z" class="shield" />
+                <text x="170" y="85" class="code-text" fill="var(--color-primary)">Platform</text>
+
+                <circle cx="140" cy="65" r="10" class="hole" />
+                <text x="120" y="50" class="danger-text">No CSRF?</text>
+
+                <circle cx="260" cy="70" r="12" class="hole" />
+                <text x="230" y="55" class="danger-text">Token Storage?</text>
+
+                <circle cx="200" cy="110" r="8" class="hole" />
+                <text x="170" y="135" class="danger-text">No Refresh?</text>
+            </svg>
+
+            <a href="dependencies.html" class="reference-card">
+                <div class="reference-icon">
+                    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="22" y="6" width="20" height="12" rx="2"/>
+                        <rect x="6" y="26" width="18" height="12" rx="2"/>
+                        <rect x="40" y="26" width="18" height="12" rx="2"/>
+                        <line x1="32" y1="18" x2="15" y2="26"/>
+                        <line x1="32" y1="18" x2="49" y2="26"/>
+                    </svg>
+                </div>
+                <div class="reference-content">
+                    <div class="reference-title">Dependency Graph</div>
+                    <div class="reference-desc">Explore the full graph of all specified npm packages and their roles within the architecture.</div>
+                </div>
+            </a>
+
+            <h2>Conclusion</h2>
+            <p>The Sample frontend architecture is a powerful illustration of the long-term consequences of prioritizing speed above all else. The initial velocity gained by adopting a dual-backend strategy, mixing styling paradigms, and deferring fundamental security decisions has been paid for with interest, resulting in an architecture that is complex, inconsistent, and fragile. While the platform is functional today, the specifications paint a clear picture of a system where maintenance will become progressively harder, and security incidents are a matter of when, not if. To ensure the long-term health of the platform, these foundational issues must be addressed, transforming the architecture from one defined by its debts to one built on a solid, coherent, and secure foundation.</p>
+        </div>
+    </article>    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

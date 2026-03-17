@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - File Evolution Timeline</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .main-container {
+            padding: 30px 40px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        .intro-section {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .intro-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .intro-header svg {
+            width: 24px;
+            height: 24px;
+            color: var(--color-text-muted);
+        }
+        .intro-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            margin: 0;
+        }
+        .intro-text {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        .timeline-legend-intro {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 16px;
+            background: var(--color-bg-card);
+            border-radius: 8px;
+        }
+        .timeline-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .timeline-legend-marker {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .timeline-legend-marker.start { background: #3cc86b; }
+        .timeline-legend-marker.end { background: #0a93ed; }
+        .timeline-legend-bar {
+            width: 40px;
+            height: 8px;
+            border-radius: 4px;
+        }
+        .timeline-legend-bar.high { background: #f00046; opacity: 0.7; }
+        .timeline-legend-bar.medium { background: #ff8e23; opacity: 0.7; }
+        .timeline-legend-bar.low { background: #3cc86b; opacity: 0.7; }
+        .timeline-legend-text {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+        .timeline-controls {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-end;
+            box-shadow: var(--shadow-sm);
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .control-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        select, input[type="range"] {
+            padding: 10px 14px;
+            border: 1px solid var(--color-border-light);
+            border-radius: 8px;
+            background: var(--color-bg-card);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        select:hover, input[type="range"]:hover {
+            border-color: var(--color-primary);
+        }
+        select:focus, input[type="range"]:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(10, 147, 237, 0.1);
+        }
+        input[type="range"] {
+            padding: 8px 0;
+            min-width: 200px;
+        }
+        .timeline-viz {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .timeline-svg {
+            width: 100%;
+            overflow-x: auto;
+        }
+        .file-row {
+            cursor: pointer;
+        }
+        .file-label {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            fill: var(--color-text-primary);
+        }
+        .timeline-bar {
+            fill: var(--color-primary);
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        .timeline-bar:hover {
+            opacity: 1;
+        }
+        .change-dot {
+            fill: var(--color-button);
+            stroke: #fff;
+            stroke-width: 1px;
+        }
+        .timeline-axis text {
+            fill: var(--color-text-secondary);
+            font-size: 11px;
+        }
+        .timeline-axis line,
+        .timeline-axis path {
+            stroke: var(--color-border-light);
+        }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        @media (max-width: 900px) {
+            .stats-row {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (max-width: 600px) {
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .stat-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--color-button);
+        }
+        .stat-card:nth-child(1)::before { background: #0a93ed; }
+        .stat-card:nth-child(2)::before { background: #3cc86b; }
+        .stat-card:nth-child(3)::before { background: #ff8e23; }
+        .stat-card:nth-child(4)::before { background: #f00046; }
+        .stat-card:nth-child(5)::before { background: #438a7e; }
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .stat-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+        .stat-card:nth-child(1) .stat-icon { background: rgba(10, 147, 237, 0.1); color: #0a93ed; }
+        .stat-card:nth-child(2) .stat-icon { background: rgba(60, 200, 107, 0.1); color: #3cc86b; }
+        .stat-card:nth-child(3) .stat-icon { background: rgba(255, 142, 35, 0.1); color: #ff8e23; }
+        .stat-card:nth-child(4) .stat-icon { background: rgba(240, 0, 70, 0.1); color: #f00046; }
+        .stat-card:nth-child(5) .stat-icon { background: rgba(67, 138, 126, 0.1); color: #438a7e; }
+        .stat-num {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--color-text-primary);
+            margin-bottom: 6px;
+            line-height: 1;
+        }
+        .stat-desc {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .tooltip {
+            position: absolute;
+            background: var(--color-bg-card);
+            border: 1px solid var(--color-border-light);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            max-width: 300px;
+        }
+        .type-badge {
+            font-size: 9px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: var(--color-bg-card);
+            color: var(--color-text-secondary);
+            font-weight: 600;
+        }
+        .intensity-high { fill: #f00046; }
+        .intensity-medium { fill: #ff8e23; }
+        .intensity-low { fill: #3cc86b; }
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            gap: 16px;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--color-border-light);
+            border-top-color: var(--color-button);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-text {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+        .loading-subtext {
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            gap: 12px;
+            background: rgba(240, 0, 70, 0.05);
+            border: 1px solid rgba(240, 0, 70, 0.2);
+            border-radius: 12px;
+        }
+        .error-icon {
+            width: 48px;
+            height: 48px;
+            color: #f00046;
+        }
+        .error-text {
+            font-size: 14px;
+            color: #f00046;
+            font-weight: 500;
+        }
+        .error-details {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-align: center;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>File Evolution Timeline</h1>
+            <p>Generated from file_reports.csv showing file lifecycles using First/Last Modified dates (source files only)</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="intro-section">
+            <div class="intro-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <h2>Understanding the File Evolution Timeline</h2>
+            </div>
+            <p class="intro-text">
+                This visualization shows when files were created and last modified, helping identify legacy code,
+                actively maintained areas, and recently added files. Each horizontal bar represents a file's lifespan
+                from first commit to most recent change. The color indicates how frequently the file changes.
+            </p>
+            <div class="timeline-legend-intro">
+                <div class="timeline-legend-item">
+                    <div class="timeline-legend-marker start"></div>
+                    <span class="timeline-legend-text">First Modified (file creation)</span>
+                </div>
+                <div class="timeline-legend-item">
+                    <div class="timeline-legend-marker end"></div>
+                    <span class="timeline-legend-text">Last Modified (most recent change)</span>
+                </div>
+                <div class="timeline-legend-item">
+                    <div class="timeline-legend-bar high"></div>
+                    <span class="timeline-legend-text">High Churn (100+ changes)</span>
+                </div>
+                <div class="timeline-legend-item">
+                    <div class="timeline-legend-bar medium"></div>
+                    <span class="timeline-legend-text">Medium Churn (20-100)</span>
+                </div>
+                <div class="timeline-legend-item">
+                    <div class="timeline-legend-bar low"></div>
+                    <span class="timeline-legend-text">Low Churn (&lt;20 changes)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-row" id="statsRow">
+            <div class="stat-card" style="grid-column: 1 / -1;">
+                <div class="loading-container" style="padding: 15px;">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Loading CSV data...</div>
+                    <div class="loading-subtext">Fetching file_reports.csv</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-controls">
+            <div class="control-group">
+                <label class="control-label">Filter by Type</label>
+                <select id="fileTypeFilter">
+                    <option value="all">Loading...</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label class="control-label">Sort By</label>
+                <select id="sortBy">
+                    <option value="age">Oldest First</option>
+                    <option value="changes">Most Changed</option>
+                    <option value="recent">Most Recent</option>
+                    <option value="lifespan">Longest Lifespan</option>
+                    <option value="name">File Name</option>
+                </select>
+            </div>
+            <div class="control-group" style="flex: 1;">
+                <label class="control-label">Show Top <span id="limitValue">50</span> Files</label>
+                <input type="range" id="limitSlider" min="10" max="200" value="50" step="10">
+            </div>
+        </div>
+
+        <div class="timeline-viz" id="timelineViz">
+            <div class="loading-container" id="timelineLoading">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Generating timeline visualization...</div>
+                <div class="loading-subtext">Processing file data</div>
+            </div>
+            <div id="timelineChart" style="display: none;"></div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script src="theme.js"></script>
+    <script>
+        // Load and parse CSV data
+        async function loadCSVData() {
+            const response = await fetch('file_reports.csv');
+            const text = await response.text();
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',');
+
+            const data = lines.slice(1).map(line => {
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+
+                const obj = {};
+                headers.forEach((header, index) => {
+                    obj[header.replace(/"/g, '').trim()] = values[index] ? values[index].replace(/"/g, '') : '';
+                });
+                return obj;
+            });
+
+            // Filter to only source code files (exclude .lock, package.json, config, docs)
+            const excludeExtensions = ['.lock', '.json', '.md', '.yml', '.yaml', '.dist', '.neon', '.txt', '.xml', '.ini', '.env'];
+            const excludeNames = ['package.json', 'composer.json', 'package-lock.json', 'yarn.lock', 'composer.lock'];
+
+            return data.filter(file => {
+                const ext = file['File Type'].toLowerCase();
+                const name = file['Filepath'].split('/').pop().toLowerCase();
+                return !excludeExtensions.includes(ext) && !excludeNames.includes(name);
+            }).map(file => ({
+                name: file['Filepath'],
+                first: file['First Modified'],
+                last: file['Last Modified'],
+                changes: parseInt(file['Total Changes']) || 0,
+                authors: parseInt(file['Unique Authors']) || 0,
+                type: file['File Type'],
+                loc: parseInt(file['Lines of Code']) || 0
+            }));
+        }
+
+        function parseDate(dateStr) {
+            if (!dateStr) return new Date();
+            const [year, month, day] = dateStr.split('-');
+            return new Date(parseInt(year), parseInt(month) - 1, parseInt(day) || 1);
+        }
+
+        function getIntensityClass(changes) {
+            if (changes >= 100) return 'intensity-high';
+            if (changes >= 20) return 'intensity-medium';
+            return 'intensity-low';
+        }
+
+        function renderTimeline(data) {
+            // Hide loading, show chart
+            const loadingEl = document.getElementById('timelineLoading');
+            const chartEl = document.getElementById('timelineChart');
+            if (loadingEl) loadingEl.style.display = 'none';
+            if (chartEl) chartEl.style.display = 'block';
+
+            const container = document.getElementById('timelineChart');
+            container.innerHTML = '';
+
+            if (data.length === 0) {
+                container.innerHTML = '<p style="text-align: center; padding: 40px; color: var(--color-text-secondary);">No files match the current filters</p>';
+                return;
+            }
+
+            const margin = { top: 20, right: 50, bottom: 60, left: 350 };
+            const width = Math.max(1200, container.clientWidth) - margin.left - margin.right;
+            const rowHeight = 28;
+            const height = data.length * rowHeight;
+
+            const svg = d3.select('#timelineChart')
+                .append('svg')
+                .attr('width', width + margin.left + margin.right)
+                .attr('height', height + margin.top + margin.bottom)
+                .append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const allDates = data.flatMap(d => [parseDate(d.first), parseDate(d.last)]).filter(d => !isNaN(d));
+            const minDate = d3.min(allDates);
+            const maxDate = new Date(2026, 0, 1);
+
+            const x = d3.scaleTime()
+                .domain([minDate, maxDate])
+                .range([0, width]);
+
+            const y = d3.scaleBand()
+                .domain(data.map(d => d.name))
+                .range([0, height])
+                .padding(0.15);
+
+            // X axis
+            svg.append('g')
+                .attr('class', 'timeline-axis')
+                .attr('transform', `translate(0,${height})`)
+                .call(d3.axisBottom(x).ticks(12).tickFormat(d3.timeFormat('%Y-%m')));
+
+            // Grid lines
+            svg.append('g')
+                .attr('class', 'grid')
+                .attr('opacity', 0.1)
+                .call(d3.axisBottom(x).ticks(12).tickSize(height).tickFormat(''));
+
+            // File labels with type badges
+            const fileLabels = svg.selectAll('.file-label')
+                .data(data)
+                .enter()
+                .append('g')
+                .attr('class', 'file-row')
+                .attr('transform', d => `translate(0,${y(d.name)})`);
+
+            fileLabels.append('text')
+                .attr('class', 'file-label')
+                .attr('x', -10)
+                .attr('y', y.bandwidth() / 2 + 4)
+                .attr('text-anchor', 'end')
+                .text(d => {
+                    const parts = d.name.split('/');
+                    return parts[parts.length - 1].substring(0, 45);
+                })
+                .append('title')
+                .text(d => d.name);
+
+            fileLabels.append('text')
+                .attr('class', 'type-badge')
+                .attr('x', -320)
+                .attr('y', y.bandwidth() / 2 + 4)
+                .attr('text-anchor', 'start')
+                .style('fill', 'var(--color-text-muted)')
+                .text(d => d.type);
+
+            // Timeline bars with intensity colors
+            svg.selectAll('.timeline-bar')
+                .data(data)
+                .enter()
+                .append('rect')
+                .attr('class', d => `timeline-bar ${getIntensityClass(d.changes)}`)
+                .attr('x', d => x(parseDate(d.first)))
+                .attr('y', d => y(d.name))
+                .attr('width', d => {
+                    const width = x(parseDate(d.last)) - x(parseDate(d.first));
+                    return Math.max(width, 2);
+                })
+                .attr('height', y.bandwidth())
+                .attr('rx', 3)
+                .on('mouseover', function(event, d) {
+                    const lifespan = (parseDate(d.last) - parseDate(d.first)) / (1000 * 60 * 60 * 24 * 365.25);
+                    const fileName = d.name.split('/').pop();
+                    const dir = d.name.substring(0, d.name.lastIndexOf('/'));
+
+                    d3.select('#tooltip')
+                        .style('opacity', 1)
+                        .html(`
+                            <strong style="color: var(--color-button);">${fileName}</strong><br>
+                            <span style="font-size: 10px; color: var(--color-text-muted);">${dir || '/'}</span><br>
+                            <br>
+                            <strong>First Modified:</strong> ${d.first}<br>
+                            <strong>Last Modified:</strong> ${d.last}<br>
+                            <strong>Lifespan:</strong> ${lifespan.toFixed(1)} years<br>
+                            <strong>Total Changes:</strong> ${d.changes}<br>
+                            <strong>Contributors:</strong> ${d.authors}<br>
+                            <strong>Lines of Code:</strong> ${d.loc.toLocaleString()}<br>
+                            <strong>Type:</strong> ${d.type}
+                        `)
+                        .style('left', (event.pageX + 15) + 'px')
+                        .style('top', (event.pageY - 10) + 'px');
+
+                    d3.select(this).attr('opacity', 1).attr('stroke', '#fff').attr('stroke-width', 2);
+                })
+                .on('mouseout', function() {
+                    d3.select('#tooltip').style('opacity', 0);
+                    d3.select(this).attr('opacity', 0.6).attr('stroke', 'none');
+                });
+
+            // Add start/end markers
+            data.forEach(d => {
+                const yPos = y(d.name) + y.bandwidth() / 2;
+
+                // Start marker
+                svg.append('circle')
+                    .attr('cx', x(parseDate(d.first)))
+                    .attr('cy', yPos)
+                    .attr('r', 4)
+                    .attr('fill', '#3cc86b')
+                    .attr('stroke', '#fff')
+                    .attr('stroke-width', 1.5);
+
+                // End marker
+                svg.append('circle')
+                    .attr('cx', x(parseDate(d.last)))
+                    .attr('cy', yPos)
+                    .attr('r', 4)
+                    .attr('fill', '#0a93ed')
+                    .attr('stroke', '#fff')
+                    .attr('stroke-width', 1.5);
+            });
+        }
+
+        function updateStats(allData, filteredData) {
+            // Calculate repository age
+            const allDates = allData.flatMap(d => [parseDate(d.first), parseDate(d.last)]);
+            const oldestDate = d3.min(allDates);
+            const repoAge = ((new Date() - oldestDate) / (1000 * 60 * 60 * 24 * 365.25)).toFixed(1);
+
+            // Active files (modified in 2024-2025)
+            const activeFiles = allData.filter(d => {
+                const lastDate = parseDate(d.last);
+                return lastDate >= new Date(2024, 0, 1);
+            }).length;
+
+            // Legacy files (not modified in 2+ years)
+            const twoYearsAgo = new Date();
+            twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
+            const legacyFiles = allData.filter(d => parseDate(d.last) < twoYearsAgo).length;
+
+            // Average file age
+            const avgAge = allData.reduce((sum, d) => {
+                const age = (new Date() - parseDate(d.first)) / (1000 * 60 * 60 * 24 * 365.25);
+                return sum + age;
+            }, 0) / allData.length;
+
+            // Generate stats HTML
+            document.getElementById('statsRow').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </div>
+                    <div class="stat-num">${repoAge}y</div>
+                    <div class="stat-desc">Repository Age</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                    </div>
+                    <div class="stat-num">${allData.length.toLocaleString()}</div>
+                    <div class="stat-desc">Source Files</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                            <polyline points="17 6 23 6 23 12"/>
+                        </svg>
+                    </div>
+                    <div class="stat-num">${activeFiles.toLocaleString()}</div>
+                    <div class="stat-desc">Active in 2024-25</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </div>
+                    <div class="stat-num">${legacyFiles.toLocaleString()}</div>
+                    <div class="stat-desc">Legacy Files (&gt;2y)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                    </div>
+                    <div class="stat-num">${avgAge.toFixed(1)}y</div>
+                    <div class="stat-desc">Avg File Age</div>
+                </div>
+            `;
+        }
+
+        let allFileData = [];
+
+        function updateVisualization() {
+            let filteredData = [...allFileData];
+
+            // Filter by type
+            const typeFilter = document.getElementById('fileTypeFilter').value;
+            if (typeFilter !== 'all') {
+                filteredData = filteredData.filter(d => d.type === typeFilter);
+            }
+
+            // Sort
+            const sortBy = document.getElementById('sortBy').value;
+            switch(sortBy) {
+                case 'age':
+                    filteredData.sort((a, b) => parseDate(a.first) - parseDate(b.first));
+                    break;
+                case 'changes':
+                    filteredData.sort((a, b) => b.changes - a.changes);
+                    break;
+                case 'name':
+                    filteredData.sort((a, b) => a.name.localeCompare(b.name));
+                    break;
+                case 'recent':
+                    filteredData.sort((a, b) => parseDate(b.last) - parseDate(a.last));
+                    break;
+                case 'lifespan':
+                    filteredData.sort((a, b) => {
+                        const aLife = parseDate(a.last) - parseDate(a.first);
+                        const bLife = parseDate(b.last) - parseDate(b.first);
+                        return bLife - aLife;
+                    });
+                    break;
+            }
+
+            // Limit
+            const limit = parseInt(document.getElementById('limitSlider').value);
+            filteredData = filteredData.slice(0, limit);
+
+            renderTimeline(filteredData);
+        }
+
+        function showError(message) {
+            const errorHTML = `
+                <div class="error-container">
+                    <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <div class="error-text">Failed to load data</div>
+                    <div class="error-details">${message}</div>
+                </div>
+            `;
+
+            document.getElementById('statsRow').innerHTML = `<div class="stat-card" style="grid-column: 1 / -1;">${errorHTML}</div>`;
+            const timelineLoading = document.getElementById('timelineLoading');
+            if (timelineLoading) timelineLoading.outerHTML = errorHTML;
+        }
+
+        // Initialize
+        loadCSVData().then(data => {
+            allFileData = data;
+            updateStats(data, data);
+
+            // Populate file type filter with actual types
+            const types = [...new Set(data.map(d => d.type))].sort();
+            const typeFilter = document.getElementById('fileTypeFilter');
+            typeFilter.innerHTML = '<option value="all">All Source Files</option>';
+            types.forEach(type => {
+                const count = data.filter(d => d.type === type).length;
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = `${type} (${count})`;
+                typeFilter.appendChild(option);
+            });
+
+            // Event listeners
+            document.getElementById('fileTypeFilter').addEventListener('change', updateVisualization);
+            document.getElementById('sortBy').addEventListener('change', updateVisualization);
+            document.getElementById('limitSlider').addEventListener('input', function() {
+                document.getElementById('limitValue').textContent = this.value;
+                updateVisualization();
+            });
+
+            // Initial render
+            updateVisualization();
+        }).catch(error => {
+            console.error('Failed to load CSV:', error);
+            showError(error.message);
+        });
+    </script>
+</body>
+</html>

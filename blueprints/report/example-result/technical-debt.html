@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Technical Debt Indicators</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .main-container {
+            padding: 30px 40px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        .debt-summary {
+            display: grid;
+            grid-template-columns: 2fr repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        @media (max-width: 1200px) {
+            .debt-summary {
+                grid-template-columns: 1fr 1fr;
+            }
+            .debt-summary .debt-hero {
+                grid-column: 1 / -1;
+            }
+        }
+        @media (max-width: 600px) {
+            .debt-summary {
+                grid-template-columns: 1fr;
+            }
+        }
+        .debt-hero {
+            background: linear-gradient(135deg, #f00046 0%, #ff8e23 100%);
+            border-radius: 16px;
+            padding: 30px;
+            color: white;
+            box-shadow: var(--shadow-lg);
+        }
+        .debt-score {
+            font-size: 64px;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 10px;
+        }
+        .debt-label {
+            font-size: 13px;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .debt-desc {
+            margin-top: 15px;
+            font-size: 12px;
+            opacity: 0.85;
+        }
+        .debt-metric {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+        }
+        .metric-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .metric-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .metric-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+        .metric-icon.critical {
+            background: rgba(240, 0, 70, 0.1);
+            color: #f00046;
+        }
+        .metric-icon.high {
+            background: rgba(255, 142, 35, 0.1);
+            color: #ff8e23;
+        }
+        .metric-icon.medium {
+            background: rgba(255, 191, 0, 0.1);
+            color: #d4a00f;
+        }
+        .metric-icon.velocity {
+            background: rgba(10, 147, 237, 0.1);
+            color: #0a93ed;
+        }
+        .metric-main {
+            flex: 1;
+        }
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--color-text-primary);
+            line-height: 1.2;
+        }
+        .metric-label {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+        .metric-explanation {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+        .metric-bar {
+            height: 6px;
+            background: var(--color-border-light);
+            border-radius: 3px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+        .metric-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        .metric-bar-fill.critical { background: #f00046; }
+        .metric-bar-fill.high { background: #ff8e23; }
+        .metric-bar-fill.medium { background: #ffbf00; }
+        .metric-bar-fill.velocity { background: #0a93ed; }
+        .metric-detail {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            padding-top: 10px;
+            border-top: 1px solid var(--color-border-light);
+            line-height: 1.6;
+        }
+        .metric-detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+        }
+        .metric-detail-row:last-child {
+            padding-bottom: 0;
+        }
+        .metric-detail-label {
+            color: var(--color-text-muted);
+        }
+        .metric-detail-value {
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border-light);
+            color: var(--color-text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .intro-section {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-sm);
+        }
+        .intro-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .intro-header svg {
+            width: 24px;
+            height: 24px;
+            color: var(--color-text-muted);
+        }
+        .intro-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            margin: 0;
+        }
+        .intro-text {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        .criteria-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+        .criteria-card {
+            background: var(--color-bg-card);
+            border-radius: 8px;
+            padding: 16px;
+            border-left: 4px solid;
+        }
+        .criteria-card.critical { border-left-color: #f00046; }
+        .criteria-card.high { border-left-color: #ff8e23; }
+        .criteria-card.medium { border-left-color: #ffbf00; }
+        .criteria-card.velocity { border-left-color: #0a93ed; }
+        .criteria-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .criteria-card.critical .criteria-title { color: #f00046; }
+        .criteria-card.high .criteria-title { color: #ff8e23; }
+        .criteria-card.medium .criteria-title { color: #d4a00f; }
+        .criteria-card.velocity .criteria-title { color: #0a93ed; }
+        .criteria-list {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+            margin: 0;
+            padding-left: 16px;
+        }
+        .criteria-list li {
+            margin-bottom: 4px;
+        }
+        .criteria-list li:last-child {
+            margin-bottom: 0;
+        }
+        .formula-note {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            background: var(--color-bg-card);
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 16px;
+            font-family: 'Courier New', monospace;
+        }
+        .formula-note code {
+            background: var(--color-border-light);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .debt-files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+        .debt-file-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s;
+        }
+        .debt-file-card:hover {
+            border-color: var(--color-primary);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+        .file-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        .file-name {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            flex: 1;
+            margin-right: 10px;
+            word-break: break-all;
+        }
+        .debt-badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .debt-critical { background: #ffe6ed; color: #f00046; }
+        .debt-high { background: #fff9e6; color: #d4a00f; }
+        .debt-medium { background: #d8efff; color: #0064b4; }
+        .debt-indicators {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .indicator-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: var(--color-text-secondary);
+        }
+        .indicator-icon {
+            width: 14px;
+            height: 14px;
+            color: var(--color-text-muted);
+        }
+        .file-meta {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--color-border-light);
+            font-size: 10px;
+            color: var(--color-text-muted);
+        }
+        .file-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .velocity-bar {
+            height: 4px;
+            background: var(--color-border-light);
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        .velocity-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+        .velocity-low { background: #3cc86b; }
+        .velocity-medium { background: #ffbf00; }
+        .velocity-high { background: #ff8e23; }
+        .velocity-critical { background: #f00046; }
+        .debt-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .breakdown-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+        .breakdown-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .breakdown-title svg {
+            width: 16px;
+            height: 16px;
+            color: var(--color-text-muted);
+        }
+        .breakdown-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+        .breakdown-label {
+            color: var(--color-text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .breakdown-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .breakdown-value {
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .breakdown-bar {
+            height: 6px;
+            background: var(--color-border-light);
+            border-radius: 3px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        .breakdown-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+        .debt-chart-container {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .bubble-chart {
+            width: 100%;
+            height: 600px;
+        }
+        .bubble {
+            fill-opacity: 0.7;
+            stroke: #fff;
+            stroke-width: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .bubble:hover {
+            fill-opacity: 0.9;
+            stroke-width: 3px;
+        }
+        .bubble-label {
+            font-size: 10px;
+            fill: var(--color-text-primary);
+            pointer-events: none;
+            text-anchor: middle;
+        }
+        .axis-label {
+            font-size: 12px;
+            fill: var(--color-text-secondary);
+        }
+        .tooltip {
+            position: absolute;
+            background: var(--color-bg-card);
+            border: 1px solid var(--color-border-light);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            gap: 16px;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--color-border-light);
+            border-top-color: var(--color-button);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-text {
+            font-size: 14px;
+            color: var(--color-text-secondary);
+        }
+        .loading-subtext {
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+        .error-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            gap: 12px;
+            background: rgba(240, 0, 70, 0.05);
+            border: 1px solid rgba(240, 0, 70, 0.2);
+            border-radius: 12px;
+        }
+        .error-icon {
+            width: 48px;
+            height: 48px;
+            color: #f00046;
+        }
+        .error-text {
+            font-size: 14px;
+            color: #f00046;
+            font-weight: 500;
+        }
+        .error-details {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-align: center;
+            max-width: 400px;
+        }
+        .filter-controls {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm);
+        }
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .filter-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .filter-title svg {
+            width: 16px;
+            height: 16px;
+            color: var(--color-text-muted);
+        }
+        .filter-reset {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .filter-reset:hover {
+            background: var(--color-border-light);
+            color: var(--color-text-primary);
+        }
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-end;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .filter-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--color-text-muted);
+        }
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid var(--color-border-light);
+            border-radius: 6px;
+            background: var(--color-bg-card);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            min-width: 160px;
+            cursor: pointer;
+        }
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+        .filter-checkboxes {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            cursor: pointer;
+        }
+        .filter-checkbox input {
+            cursor: pointer;
+        }
+        .filter-badge {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .filter-badge.critical { background: #ffe6ed; color: #f00046; }
+        .filter-badge.high { background: #fff3e6; color: #ff8e23; }
+        .filter-badge.medium { background: #fff9e6; color: #d4a00f; }
+        .filter-badge.low { background: #d8efff; color: #0064b4; }
+        .filter-count {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            padding: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Technical Debt Indicators</h1>
+            <p>Generated from file_reports.csv identifying high-churn source files (excludes config, lock, JSON files)</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="intro-section">
+            <div class="intro-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <h2>How Technical Debt is Calculated</h2>
+            </div>
+            <p class="intro-text">
+                Technical debt scores are computed from git history analysis, measuring how frequently files change and how many developers contribute to them.
+                Files with high change frequency and multiple contributors often indicate complexity, unclear ownership, or recurring issues that need refactoring.
+            </p>
+            <div class="criteria-grid">
+                <div class="criteria-card critical">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        </svg>
+                        Critical Files
+                    </div>
+                    <ul class="criteria-list">
+                        <li>100+ total changes in git history</li>
+                        <li>10+ unique contributors</li>
+                        <li>Files requiring immediate architectural review</li>
+                    </ul>
+                </div>
+                <div class="criteria-card high">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        High Debt Files
+                    </div>
+                    <ul class="criteria-list">
+                        <li>50-99 total changes in git history</li>
+                        <li>5-9 unique contributors</li>
+                        <li>Files that should be prioritized for refactoring</li>
+                    </ul>
+                </div>
+                <div class="criteria-card medium">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        Medium Debt Files
+                    </div>
+                    <ul class="criteria-list">
+                        <li>20-49 total changes in git history</li>
+                        <li>3-4 unique contributors</li>
+                        <li>Files to monitor for growing complexity</li>
+                    </ul>
+                </div>
+                <div class="criteria-card velocity">
+                    <div class="criteria-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                        Change Velocity
+                    </div>
+                    <ul class="criteria-list">
+                        <li>Files with high monthly change frequency</li>
+                        <li>Calculated as: total changes / file age in months</li>
+                        <li>Indicates active development or instability</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="formula-note">
+                <strong>Debt Score Formula:</strong> Files are scored based on <code>changes * 0.5 + authors * 3 + velocity * 10</code>.
+                Higher scores indicate greater technical debt risk.
+            </div>
+        </div>
+
+        <div class="debt-summary" id="debtSummary">
+            <div class="debt-hero" style="grid-column: 1 / -1;">
+                <div class="loading-container" style="padding: 30px;">
+                    <div class="loading-spinner" style="border-color: rgba(255,255,255,0.3); border-top-color: white;"></div>
+                    <div class="loading-text" style="color: rgba(255,255,255,0.9);">Loading CSV data...</div>
+                    <div class="loading-subtext" style="color: rgba(255,255,255,0.7);">Fetching file_reports.csv</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-controls" id="filterControls" style="display: none;">
+            <div class="filter-header">
+                <div class="filter-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                    </svg>
+                    Filter Data
+                </div>
+                <button class="filter-reset" onclick="resetFilters()">Reset All</button>
+            </div>
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label class="filter-label">Layer</label>
+                    <select class="filter-select" id="filterLayer" onchange="applyFilters()">
+                        <option value="all">All Layers</option>
+                        <option value="backend">Backend (PHP)</option>
+                        <option value="node">Node Backend</option>
+                        <option value="frontend">Frontend (React/TS)</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">File Type</label>
+                    <select class="filter-select" id="filterType" onchange="applyFilters()">
+                        <option value="all">All Types</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Directory</label>
+                    <select class="filter-select" id="filterDir" onchange="applyFilters()">
+                        <option value="all">All Directories</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Risk Level</label>
+                    <div class="filter-checkboxes">
+                        <label class="filter-checkbox">
+                            <input type="checkbox" id="filterCritical" checked onchange="applyFilters()">
+                            <span class="filter-badge critical">Critical</span>
+                        </label>
+                        <label class="filter-checkbox">
+                            <input type="checkbox" id="filterHigh" checked onchange="applyFilters()">
+                            <span class="filter-badge high">High</span>
+                        </label>
+                        <label class="filter-checkbox">
+                            <input type="checkbox" id="filterMedium" checked onchange="applyFilters()">
+                            <span class="filter-badge medium">Medium</span>
+                        </label>
+                        <label class="filter-checkbox">
+                            <input type="checkbox" id="filterLow" checked onchange="applyFilters()">
+                            <span class="filter-badge low">Low</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="filter-count" id="filterCount">Showing all files</div>
+        </div>
+
+        <div class="debt-breakdown" id="debtBreakdown">
+            <!-- Will be populated by JS -->
+        </div>
+
+        <div class="debt-chart-container">
+            <h3 class="section-title">
+                <span>Technical Debt Bubble Chart</span>
+                <span style="font-size: 11px; font-weight: normal; color: var(--color-text-muted);">
+                    Size = File Size | X = Change Frequency | Y = Author Count
+                </span>
+            </h3>
+            <div id="bubbleChart" class="bubble-chart">
+                <div class="loading-container" id="bubbleChartLoading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Generating visualization...</div>
+                    <div class="loading-subtext">Processing file data</div>
+                </div>
+            </div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f00046;"></div>
+                    <span>Critical (100+ changes, 10+ authors)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff8e23;"></div>
+                    <span>High (50+ changes, 8+ authors)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffbf00;"></div>
+                    <span>Medium (25+ changes, 5+ authors)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #0a93ed;"></div>
+                    <span>Low (< 25 changes)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title" id="filesTitle">Top Technical Debt Candidates</div>
+        <div class="debt-files-grid" id="debtFilesGrid">
+            <div class="loading-container" id="filesGridLoading" style="grid-column: 1 / -1;">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Loading file data...</div>
+                <div class="loading-subtext">Analyzing technical debt indicators</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script src="theme.js"></script>
+    <script>
+        // Load and parse CSV data
+        async function loadCSVData() {
+            const response = await fetch('file_reports.csv');
+            const text = await response.text();
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',');
+
+            const data = lines.slice(1).map(line => {
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+
+                const obj = {};
+                headers.forEach((header, index) => {
+                    obj[header.replace(/"/g, '').trim()] = values[index] ? values[index].replace(/"/g, '') : '';
+                });
+                return obj;
+            });
+
+            // Filter to only source code files
+            const excludeExtensions = ['.lock', '.json', '.md', '.yml', '.yaml', '.dist', '.neon', '.txt', '.xml', '.ini', '.env'];
+            const excludeNames = ['package.json', 'composer.json', 'package-lock.json', 'yarn.lock', 'composer.lock'];
+
+            return data.filter(file => {
+                const ext = file['File Type'].toLowerCase();
+                const name = file['Filepath'].split('/').pop().toLowerCase();
+                return !excludeExtensions.includes(ext) && !excludeNames.includes(name);
+            });
+        }
+
+        function getRiskLevel(changes, authors) {
+            if (changes >= 100 && authors >= 10) return 'critical';
+            if (changes >= 50 && authors >= 8) return 'high';
+            if (changes >= 25 && authors >= 5) return 'medium';
+            return 'low';
+        }
+
+        function getFileLayer(file) {
+            const ext = file['File Type']?.toLowerCase() || '';
+            const path = file['Filepath']?.toLowerCase() || '';
+
+            // Backend (PHP backend)
+            if (ext === '.php') return 'backend';
+
+            // Node backend - check for typical node backend directories
+            if (path.includes('node-backend') || path.includes('node_backend') ||
+                path.includes('api/') || path.includes('server/') ||
+                (path.includes('backend/') && (ext === '.ts' || ext === '.js'))) {
+                return 'node';
+            }
+
+            // Frontend (React/TypeScript/Vue/CSS)
+            if (['.tsx', '.jsx', '.vue', '.scss', '.css', '.less'].includes(ext)) return 'frontend';
+            if ((ext === '.ts' || ext === '.js') &&
+                (path.includes('frontend/') || path.includes('client/') ||
+                 path.includes('src/components') || path.includes('src/pages') ||
+                 path.includes('src/views') || path.includes('react/') ||
+                 path.includes('app/') || path.includes('web/'))) {
+                return 'frontend';
+            }
+
+            return 'other';
+        }
+
+        function updateSummary(csvData) {
+            const critical = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                return changes >= 100 && authors >= 10;
+            }).length;
+
+            const high = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                return changes >= 50 && authors >= 8 && !(changes >= 100 && authors >= 10);
+            }).length;
+
+            const medium = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                const risk = getRiskLevel(changes, authors);
+                return risk === 'medium';
+            }).length;
+
+            const totalChanges = csvData.reduce((sum, f) => sum + parseInt(f['Total Changes'] || 0), 0);
+            const avgVelocity = csvData.reduce((sum, f) => sum + parseFloat(f['Avg Changes Per Month'] || 0), 0) / csvData.length;
+
+            // Hotspot ratio: % of files that are critical or high risk
+            const hotspotRatio = ((critical + high) / csvData.length * 100).toFixed(1);
+
+            // Calculate total changes in risky files vs total changes
+            const criticalChanges = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                return changes >= 100 && authors >= 10;
+            }).reduce((sum, f) => sum + parseInt(f['Total Changes'] || 0), 0);
+
+            const highChanges = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                return changes >= 50 && authors >= 8 && !(changes >= 100 && authors >= 10);
+            }).reduce((sum, f) => sum + parseInt(f['Total Changes'] || 0), 0);
+
+            // Debt score based on multiple factors:
+            // 1. Absolute count of problematic files (with diminishing returns)
+            // 2. Percentage of total changes in risky files
+            // 3. Concentration of risk
+            const absoluteScore = Math.min(40,
+                Math.log10(1 + critical * 5) * 15 +
+                Math.log10(1 + high * 3) * 10 +
+                Math.log10(1 + medium) * 5
+            );
+
+            const changeConcentration = totalChanges > 0
+                ? ((criticalChanges + highChanges) / totalChanges * 100)
+                : 0;
+            const concentrationScore = Math.min(40, changeConcentration * 0.8);
+
+            const hotspotScore = Math.min(20, parseFloat(hotspotRatio) * 4);
+
+            const debtScore = Math.min(100, Math.round(absoluteScore + concentrationScore + hotspotScore));
+
+            // Determine severity label
+            const severityLabel = debtScore >= 70 ? 'Critical' :
+                                  debtScore >= 50 ? 'High' :
+                                  debtScore >= 30 ? 'Moderate' :
+                                  debtScore >= 15 ? 'Low' : 'Minimal';
+
+            // Calculate additional details for each risk level
+            const criticalFiles = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                return changes >= 100 && authors >= 10;
+            });
+            const criticalAvgAuthors = criticalFiles.length > 0
+                ? (criticalFiles.reduce((sum, f) => sum + parseInt(f['Unique Authors'] || 0), 0) / criticalFiles.length).toFixed(1)
+                : 0;
+            const criticalPct = totalChanges > 0 ? ((criticalChanges / totalChanges) * 100).toFixed(1) : 0;
+
+            const highFiles = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                return changes >= 50 && authors >= 8 && !(changes >= 100 && authors >= 10);
+            });
+            const highAvgAuthors = highFiles.length > 0
+                ? (highFiles.reduce((sum, f) => sum + parseInt(f['Unique Authors'] || 0), 0) / highFiles.length).toFixed(1)
+                : 0;
+            const highPct = totalChanges > 0 ? ((highChanges / totalChanges) * 100).toFixed(1) : 0;
+
+            const mediumFiles = csvData.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                return getRiskLevel(changes, authors) === 'medium';
+            });
+            const mediumChanges = mediumFiles.reduce((sum, f) => sum + parseInt(f['Total Changes'] || 0), 0);
+            const mediumPct = totalChanges > 0 ? ((mediumChanges / totalChanges) * 100).toFixed(1) : 0;
+            const mediumAvgChanges = mediumFiles.length > 0
+                ? (mediumChanges / mediumFiles.length).toFixed(0)
+                : 0;
+
+            // Find max velocity file
+            const maxVelocityFile = csvData.reduce((max, f) => {
+                const v = parseFloat(f['Avg Changes Per Month'] || 0);
+                return v > max.velocity ? { velocity: v, name: f['Filepath'].split('/').pop() } : max;
+            }, { velocity: 0, name: '' });
+            const lowRiskCount = csvData.length - critical - high - medium;
+
+            // Calculate bar widths (relative to max for visual comparison)
+            const maxRiskCount = Math.max(critical, high, medium, 1);
+            const criticalBarPct = Math.min(100, (critical / maxRiskCount) * 100);
+            const highBarPct = Math.min(100, (high / maxRiskCount) * 100);
+            const mediumBarPct = Math.min(100, (medium / maxRiskCount) * 100);
+            const velocityBarPct = Math.min(100, (avgVelocity / 10) * 100);
+
+            document.getElementById('debtSummary').innerHTML = `
+                <div class="debt-hero">
+                    <div class="debt-score">${debtScore}</div>
+                    <div class="debt-label">Technical Debt Score (${severityLabel})</div>
+                    <div class="debt-desc">${csvData.length.toLocaleString()} files | ${critical + high} hotspots | ${changeConcentration.toFixed(1)}% of changes in risky files</div>
+                </div>
+                <div class="debt-metric">
+                    <div class="metric-header">
+                        <div class="metric-icon critical">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </div>
+                        <div class="metric-main">
+                            <div class="metric-value" style="color: #f00046;">${critical}</div>
+                            <div class="metric-label">Critical Files</div>
+                            <div class="metric-explanation">100+ changes, 10+ authors</div>
+                        </div>
+                    </div>
+                    <div class="metric-bar"><div class="metric-bar-fill critical" style="width: ${criticalBarPct}%;"></div></div>
+                    <div class="metric-detail">
+                        <div class="metric-detail-row"><span class="metric-detail-label">Share of all changes</span><span class="metric-detail-value">${criticalPct}%</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Total changes</span><span class="metric-detail-value">${criticalChanges.toLocaleString()}</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Avg contributors</span><span class="metric-detail-value">${criticalAvgAuthors}</span></div>
+                    </div>
+                </div>
+                <div class="debt-metric">
+                    <div class="metric-header">
+                        <div class="metric-icon high">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                        </div>
+                        <div class="metric-main">
+                            <div class="metric-value" style="color: #ff8e23;">${high}</div>
+                            <div class="metric-label">High Risk</div>
+                            <div class="metric-explanation">50+ changes, 8+ authors</div>
+                        </div>
+                    </div>
+                    <div class="metric-bar"><div class="metric-bar-fill high" style="width: ${highBarPct}%;"></div></div>
+                    <div class="metric-detail">
+                        <div class="metric-detail-row"><span class="metric-detail-label">Share of all changes</span><span class="metric-detail-value">${highPct}%</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Total changes</span><span class="metric-detail-value">${highChanges.toLocaleString()}</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Avg contributors</span><span class="metric-detail-value">${highAvgAuthors}</span></div>
+                    </div>
+                </div>
+                <div class="debt-metric">
+                    <div class="metric-header">
+                        <div class="metric-icon medium">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                        <div class="metric-main">
+                            <div class="metric-value" style="color: #d4a00f;">${medium}</div>
+                            <div class="metric-label">Medium Risk</div>
+                            <div class="metric-explanation">25+ changes, 5+ authors</div>
+                        </div>
+                    </div>
+                    <div class="metric-bar"><div class="metric-bar-fill medium" style="width: ${mediumBarPct}%;"></div></div>
+                    <div class="metric-detail">
+                        <div class="metric-detail-row"><span class="metric-detail-label">Share of all changes</span><span class="metric-detail-value">${mediumPct}%</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Total changes</span><span class="metric-detail-value">${mediumChanges.toLocaleString()}</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Avg per file</span><span class="metric-detail-value">${mediumAvgChanges}</span></div>
+                    </div>
+                </div>
+                <div class="debt-metric">
+                    <div class="metric-header">
+                        <div class="metric-icon velocity">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                            </svg>
+                        </div>
+                        <div class="metric-main">
+                            <div class="metric-value" style="color: #0a93ed;">${avgVelocity.toFixed(1)}</div>
+                            <div class="metric-label">Avg Velocity/Mo</div>
+                            <div class="metric-explanation">Changes per month per file</div>
+                        </div>
+                    </div>
+                    <div class="metric-bar"><div class="metric-bar-fill velocity" style="width: ${velocityBarPct}%;"></div></div>
+                    <div class="metric-detail">
+                        <div class="metric-detail-row"><span class="metric-detail-label">Peak velocity</span><span class="metric-detail-value">${maxVelocityFile.velocity.toFixed(1)}/mo</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Low risk files</span><span class="metric-detail-value">${lowRiskCount.toLocaleString()}</span></div>
+                        <div class="metric-detail-row"><span class="metric-detail-label">Total files</span><span class="metric-detail-value">${csvData.length.toLocaleString()}</span></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createBreakdown(csvData) {
+            // Group by directory
+            const dirStats = {};
+            csvData.forEach(f => {
+                const path = f['Filepath'];
+                const dir = path.split('/').slice(0, 2).join('/') || path.split('/')[0];
+                if (!dirStats[dir]) {
+                    dirStats[dir] = { files: 0, changes: 0, critical: 0, high: 0 };
+                }
+                dirStats[dir].files++;
+                dirStats[dir].changes += parseInt(f['Total Changes'] || 0);
+                const risk = getRiskLevel(parseInt(f['Total Changes'] || 0), parseInt(f['Unique Authors'] || 0));
+                if (risk === 'critical') dirStats[dir].critical++;
+                if (risk === 'high') dirStats[dir].high++;
+            });
+
+            // Sort by total changes
+            const topDirs = Object.entries(dirStats)
+                .map(([name, stats]) => ({ name, ...stats }))
+                .sort((a, b) => b.changes - a.changes)
+                .slice(0, 5);
+
+            const maxChanges = Math.max(...topDirs.map(d => d.changes));
+
+            // Group by file type with risk tracking
+            const typeStats = {};
+            csvData.forEach(f => {
+                const type = f['File Type'] || 'other';
+                if (!typeStats[type]) {
+                    typeStats[type] = { files: 0, changes: 0, critical: 0, high: 0 };
+                }
+                typeStats[type].files++;
+                typeStats[type].changes += parseInt(f['Total Changes'] || 0);
+                const risk = getRiskLevel(parseInt(f['Total Changes'] || 0), parseInt(f['Unique Authors'] || 0));
+                if (risk === 'critical') typeStats[type].critical++;
+                if (risk === 'high') typeStats[type].high++;
+            });
+
+            // Friendly names for file types
+            const typeNames = {
+                '.php': 'PHP', '.ts': 'TypeScript', '.tsx': 'React TSX', '.js': 'JavaScript',
+                '.jsx': 'React JSX', '.vue': 'Vue', '.py': 'Python', '.rb': 'Ruby',
+                '.java': 'Java', '.go': 'Go', '.rs': 'Rust', '.css': 'CSS', '.scss': 'SCSS',
+                '.html': 'HTML', '.sql': 'SQL', '.sh': 'Shell', '.yml': 'YAML', '.yaml': 'YAML'
+            };
+
+            const topTypes = Object.entries(typeStats)
+                .map(([name, stats]) => ({
+                    name,
+                    displayName: typeNames[name] || name.replace('.', '').toUpperCase(),
+                    ...stats,
+                    avgChurn: stats.changes / stats.files
+                }))
+                .sort((a, b) => b.changes - a.changes)
+                .slice(0, 5);
+
+            const maxAvgChurn = Math.max(...topTypes.map(t => t.avgChurn));
+
+            // Calculate age distribution
+            const now = new Date();
+            let ancient = 0, old = 0, recent = 0;
+            csvData.forEach(f => {
+                const lastMod = f['Last Modified'];
+                if (lastMod) {
+                    const date = new Date(lastMod);
+                    const years = (now - date) / (1000 * 60 * 60 * 24 * 365.25);
+                    if (years > 3) ancient++;
+                    else if (years > 1) old++;
+                    else recent++;
+                }
+            });
+
+            document.getElementById('debtBreakdown').innerHTML = `
+                <div class="breakdown-card">
+                    <div class="breakdown-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        Debt by Directory
+                    </div>
+                    <div class="breakdown-items">
+                        ${topDirs.map(d => `
+                            <div>
+                                <div class="breakdown-item">
+                                    <span class="breakdown-label">${d.name}</span>
+                                    <span class="breakdown-value">${d.changes.toLocaleString()}</span>
+                                </div>
+                                <div class="breakdown-bar">
+                                    <div class="breakdown-fill" style="width: ${(d.changes / maxChanges * 100)}%; background: ${d.critical > 0 ? '#f00046' : d.high > 0 ? '#ff8e23' : '#0a93ed'};"></div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="breakdown-card">
+                    <div class="breakdown-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        Churn by File Type
+                    </div>
+                    <div class="breakdown-items">
+                        ${topTypes.map(t => {
+                            const churnColor = t.avgChurn >= 50 ? '#f00046' : t.avgChurn >= 30 ? '#ff8e23' : t.avgChurn >= 15 ? '#ffbf00' : '#0a93ed';
+                            return `
+                            <div>
+                                <div class="breakdown-item">
+                                    <span class="breakdown-label">
+                                        <strong>${t.displayName}</strong>
+                                        <span style="opacity: 0.6; margin-left: 4px;">(${t.files} files)</span>
+                                    </span>
+                                    <span class="breakdown-value" title="${t.changes.toLocaleString()} total changes">${t.avgChurn.toFixed(1)}/file</span>
+                                </div>
+                                <div class="breakdown-bar">
+                                    <div class="breakdown-fill" style="width: ${(t.avgChurn / maxAvgChurn * 100)}%; background: ${churnColor};"></div>
+                                </div>
+                            </div>
+                        `}).join('')}
+                    </div>
+                </div>
+
+                <div class="breakdown-card">
+                    <div class="breakdown-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        File Age Distribution
+                    </div>
+                    <div class="breakdown-items">
+                        <div class="breakdown-item">
+                            <span class="breakdown-label">
+                                <span class="breakdown-dot" style="background: #f00046;"></span>
+                                Ancient (>3 years)
+                            </span>
+                            <span class="breakdown-value">${ancient} files</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="breakdown-label">
+                                <span class="breakdown-dot" style="background: #ff8e23;"></span>
+                                Old (1-3 years)
+                            </span>
+                            <span class="breakdown-value">${old} files</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="breakdown-label">
+                                <span class="breakdown-dot" style="background: #3cc86b;"></span>
+                                Recent (<1 year)
+                            </span>
+                            <span class="breakdown-value">${recent} files</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createBubbleChart(csvData) {
+            // Remove loading indicator
+            const loadingEl = document.getElementById('bubbleChartLoading');
+            if (loadingEl) loadingEl.remove();
+
+            // Convert CSV data to bubble chart format
+            const data = csvData.map(file => {
+                const changes = parseInt(file['Total Changes'] || 0);
+                const authors = parseInt(file['Unique Authors'] || 0);
+                const size = parseInt(file['Lines of Code'] || 0);
+                const name = file['Filepath'].split('/').pop();
+                const risk = getRiskLevel(changes, authors);
+
+                return { name, changes, authors, size, risk };
+            }).sort((a, b) => b.changes - a.changes).slice(0, 50); // Top 50 files
+
+            const margin = { top: 40, right: 40, bottom: 60, left: 60 };
+            const width = document.getElementById('bubbleChart').clientWidth - margin.left - margin.right;
+            const height = 600 - margin.top - margin.bottom;
+
+            const svg = d3.select('#bubbleChart')
+                .append('svg')
+                .attr('width', width + margin.left + margin.right)
+                .attr('height', height + margin.top + margin.bottom)
+                .append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+
+            const x = d3.scaleLinear()
+                .domain([0, d3.max(data, d => d.changes) * 1.1])
+                .range([0, width]);
+
+            const y = d3.scaleLinear()
+                .domain([0, d3.max(data, d => d.authors) * 1.1])
+                .range([height, 0]);
+
+            const size = d3.scaleSqrt()
+                .domain([0, d3.max(data, d => d.size)])
+                .range([5, 40]);
+
+            const color = d3.scaleOrdinal()
+                .domain(['critical', 'high', 'medium', 'low'])
+                .range(['#f00046', '#ff8e23', '#ffbf00', '#0a93ed']);
+
+            // Axes
+            svg.append('g')
+                .attr('transform', `translate(0,${height})`)
+                .call(d3.axisBottom(x))
+                .style('color', 'var(--color-text-secondary)');
+
+            svg.append('g')
+                .call(d3.axisLeft(y))
+                .style('color', 'var(--color-text-secondary)');
+
+            // Axis labels
+            svg.append('text')
+                .attr('class', 'axis-label')
+                .attr('x', width / 2)
+                .attr('y', height + 45)
+                .style('text-anchor', 'middle')
+                .text('Total Changes');
+
+            svg.append('text')
+                .attr('class', 'axis-label')
+                .attr('transform', 'rotate(-90)')
+                .attr('x', -height / 2)
+                .attr('y', -45)
+                .style('text-anchor', 'middle')
+                .text('Number of Authors');
+
+            const tooltip = d3.select('#tooltip');
+
+            // Bubbles
+            svg.selectAll('.bubble')
+                .data(data)
+                .enter()
+                .append('circle')
+                .attr('class', 'bubble')
+                .attr('cx', d => x(d.changes))
+                .attr('cy', d => y(d.authors))
+                .attr('r', d => size(d.size))
+                .style('fill', d => color(d.risk))
+                .on('mouseover', function(event, d) {
+                    tooltip
+                        .style('opacity', 1)
+                        .html(`
+                            <strong>${d.name}</strong><br>
+                            Changes: ${d.changes}<br>
+                            Authors: ${d.authors}<br>
+                            Size: ${d.size} LOC<br>
+                            Risk: ${d.risk.toUpperCase()}
+                        `)
+                        .style('left', (event.pageX + 10) + 'px')
+                        .style('top', (event.pageY - 10) + 'px');
+                })
+                .on('mouseout', function() {
+                    tooltip.style('opacity', 0);
+                });
+
+            // Labels for larger bubbles
+            svg.selectAll('.bubble-label')
+                .data(data.filter(d => d.size > 500))
+                .enter()
+                .append('text')
+                .attr('class', 'bubble-label')
+                .attr('x', d => x(d.changes))
+                .attr('y', d => y(d.authors) + 4)
+                .text(d => d.name.substring(0, 10));
+        }
+
+        function createFileCards(csvData) {
+            const grid = document.getElementById('debtFilesGrid');
+
+            // Sort by total changes descending and take top 18
+            const topFiles = csvData
+                .map(file => ({
+                    filepath: file['Filepath'],
+                    changes: parseInt(file['Total Changes'] || 0),
+                    authors: parseInt(file['Unique Authors'] || 0),
+                    loc: parseInt(file['Lines of Code'] || 0),
+                    velocity: parseFloat(file['Avg Changes Per Month'] || 0),
+                    lastModified: file['Last Modified'] || '',
+                    firstSeen: file['First Seen'] || ''
+                }))
+                .sort((a, b) => b.changes - a.changes)
+                .slice(0, 18);
+
+            // Calculate max velocity for bar scaling
+            const maxVelocity = Math.max(...topFiles.map(f => f.velocity));
+
+            // Update title with count
+            document.getElementById('filesTitle').textContent = `Top ${topFiles.length} Technical Debt Candidates`;
+
+            // Generate cards HTML
+            grid.innerHTML = topFiles.map(file => {
+                const risk = getRiskLevel(file.changes, file.authors);
+                const badgeClass = risk === 'critical' ? 'debt-critical' :
+                                   risk === 'high' ? 'debt-high' : 'debt-medium';
+                const badgeText = risk.charAt(0).toUpperCase() + risk.slice(1);
+
+                // Calculate velocity bar styling
+                const velocityPercent = maxVelocity > 0 ? (file.velocity / maxVelocity * 100) : 0;
+                const velocityClass = file.velocity >= 10 ? 'velocity-critical' :
+                                     file.velocity >= 5 ? 'velocity-high' :
+                                     file.velocity >= 2 ? 'velocity-medium' : 'velocity-low';
+
+                // Format dates
+                const lastMod = file.lastModified ? new Date(file.lastModified).toLocaleDateString() : 'N/A';
+                const firstSeen = file.firstSeen ? new Date(file.firstSeen).toLocaleDateString() : 'N/A';
+
+                // Calculate file age
+                let ageText = '';
+                if (file.firstSeen) {
+                    const age = (new Date() - new Date(file.firstSeen)) / (1000 * 60 * 60 * 24 * 365.25);
+                    if (age >= 1) {
+                        ageText = `${age.toFixed(1)} years old`;
+                    } else {
+                        const months = Math.round(age * 12);
+                        ageText = `${months} months old`;
+                    }
+                }
+
+                return `
+                    <div class="debt-file-card">
+                        <div class="file-header">
+                            <div class="file-name">${file.filepath}</div>
+                            <div class="debt-badge ${badgeClass}">${badgeText}</div>
+                        </div>
+                        <div class="debt-indicators">
+                            <div class="indicator-item">
+                                <svg class="indicator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                                </svg>
+                                ${file.changes.toLocaleString()} changes
+                            </div>
+                            <div class="indicator-item">
+                                <svg class="indicator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                                </svg>
+                                ${file.authors} authors
+                            </div>
+                            <div class="indicator-item">
+                                <svg class="indicator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                </svg>
+                                ${file.loc.toLocaleString()} LOC
+                            </div>
+                            <div class="indicator-item">
+                                <svg class="indicator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                                </svg>
+                                ${file.velocity.toFixed(1)}/mo
+                            </div>
+                        </div>
+                        <div class="velocity-bar" title="Change velocity: ${file.velocity.toFixed(1)} changes/month">
+                            <div class="velocity-fill ${velocityClass}" style="width: ${velocityPercent}%;"></div>
+                        </div>
+                        <div class="file-meta">
+                            <div class="file-meta-item">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                Last: ${lastMod}
+                            </div>
+                            ${ageText ? `
+                            <div class="file-meta-item">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <polyline points="12 6 12 12 16 14"/>
+                                </svg>
+                                ${ageText}
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showError(message) {
+            const errorHTML = `
+                <div class="error-container">
+                    <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <div class="error-text">Failed to load data</div>
+                    <div class="error-details">${message}</div>
+                </div>
+            `;
+
+            document.getElementById('debtSummary').innerHTML = `
+                <div class="debt-hero" style="grid-column: 1 / -1; background: linear-gradient(135deg, #666 0%, #888 100%);">
+                    ${errorHTML}
+                </div>
+            `;
+
+            const bubbleLoading = document.getElementById('bubbleChartLoading');
+            if (bubbleLoading) bubbleLoading.outerHTML = errorHTML;
+
+            const filesLoading = document.getElementById('filesGridLoading');
+            if (filesLoading) filesLoading.outerHTML = `<div style="grid-column: 1 / -1;">${errorHTML}</div>`;
+        }
+
+        // Global state for filtering
+        let allData = [];
+
+        function populateFilters(data) {
+            // Populate layer filter with counts
+            const layerSelect = document.getElementById('filterLayer');
+            const backendCount = data.filter(f => getFileLayer(f) === 'backend').length;
+            const nodeCount = data.filter(f => getFileLayer(f) === 'node').length;
+            const frontendCount = data.filter(f => getFileLayer(f) === 'frontend').length;
+            const otherCount = data.filter(f => getFileLayer(f) === 'other').length;
+            layerSelect.innerHTML = `
+                <option value="all">All Layers (${data.length})</option>
+                <option value="backend">Backend / PHP (${backendCount})</option>
+                <option value="node">Node Backend (${nodeCount})</option>
+                <option value="frontend">Frontend / React (${frontendCount})</option>
+                <option value="other">Other (${otherCount})</option>
+            `;
+
+            // Get unique file types from real CSV data
+            const types = [...new Set(data.map(f => f['File Type']))].filter(Boolean).sort();
+            const typeSelect = document.getElementById('filterType');
+            typeSelect.innerHTML = '<option value="all">All Types (' + types.length + ')</option>';
+            types.forEach(type => {
+                const count = data.filter(f => f['File Type'] === type).length;
+                typeSelect.innerHTML += `<option value="${type}">${type} (${count})</option>`;
+            });
+
+            // Get unique top-level directories from real CSV data
+            const dirs = [...new Set(data.map(f => {
+                const path = f['Filepath'];
+                return path.split('/').slice(0, 2).join('/') || path.split('/')[0];
+            }))].filter(Boolean).sort();
+            const dirSelect = document.getElementById('filterDir');
+            dirSelect.innerHTML = '<option value="all">All Directories (' + dirs.length + ')</option>';
+            dirs.forEach(dir => {
+                const count = data.filter(f => {
+                    const path = f['Filepath'];
+                    const fileDir = path.split('/').slice(0, 2).join('/') || path.split('/')[0];
+                    return fileDir === dir;
+                }).length;
+                dirSelect.innerHTML += `<option value="${dir}">${dir} (${count})</option>`;
+            });
+
+            // Show filter controls
+            document.getElementById('filterControls').style.display = 'block';
+        }
+
+        function getFilteredData() {
+            let filtered = [...allData];
+
+            // Filter by layer (Backend/Node/Frontend/Other)
+            const layerFilter = document.getElementById('filterLayer').value;
+            if (layerFilter !== 'all') {
+                filtered = filtered.filter(f => getFileLayer(f) === layerFilter);
+            }
+
+            // Filter by file type
+            const typeFilter = document.getElementById('filterType').value;
+            if (typeFilter !== 'all') {
+                filtered = filtered.filter(f => f['File Type'] === typeFilter);
+            }
+
+            // Filter by directory
+            const dirFilter = document.getElementById('filterDir').value;
+            if (dirFilter !== 'all') {
+                filtered = filtered.filter(f => {
+                    const path = f['Filepath'];
+                    const fileDir = path.split('/').slice(0, 2).join('/') || path.split('/')[0];
+                    return fileDir === dirFilter;
+                });
+            }
+
+            // Filter by risk level
+            const showCritical = document.getElementById('filterCritical').checked;
+            const showHigh = document.getElementById('filterHigh').checked;
+            const showMedium = document.getElementById('filterMedium').checked;
+            const showLow = document.getElementById('filterLow').checked;
+
+            filtered = filtered.filter(f => {
+                const changes = parseInt(f['Total Changes'] || 0);
+                const authors = parseInt(f['Unique Authors'] || 0);
+                const risk = getRiskLevel(changes, authors);
+                if (risk === 'critical' && !showCritical) return false;
+                if (risk === 'high' && !showHigh) return false;
+                if (risk === 'medium' && !showMedium) return false;
+                if (risk === 'low' && !showLow) return false;
+                return true;
+            });
+
+            return filtered;
+        }
+
+        function applyFilters() {
+            const filtered = getFilteredData();
+
+            // Update filter count
+            const countEl = document.getElementById('filterCount');
+            if (filtered.length === allData.length) {
+                countEl.textContent = `Showing all ${allData.length.toLocaleString()} files`;
+            } else {
+                countEl.textContent = `Showing ${filtered.length.toLocaleString()} of ${allData.length.toLocaleString()} files`;
+            }
+
+            // Re-render all visualizations with filtered data
+            updateSummary(filtered);
+            createBreakdown(filtered);
+
+            // Clear and recreate bubble chart
+            const bubbleContainer = document.getElementById('bubbleChart');
+            bubbleContainer.innerHTML = '';
+            createBubbleChart(filtered);
+
+            createFileCards(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('filterLayer').value = 'all';
+            document.getElementById('filterType').value = 'all';
+            document.getElementById('filterDir').value = 'all';
+            document.getElementById('filterCritical').checked = true;
+            document.getElementById('filterHigh').checked = true;
+            document.getElementById('filterMedium').checked = true;
+            document.getElementById('filterLow').checked = true;
+            applyFilters();
+        }
+
+        // Initialize
+        loadCSVData()
+            .then(data => {
+                console.log('Loaded', data.length, 'files from CSV');
+                allData = data;
+
+                // Populate filters from real CSV data
+                populateFilters(data);
+
+                // Initial render
+                updateSummary(data);
+                createBreakdown(data);
+                createBubbleChart(data);
+                createFileCards(data);
+
+                // Update filter count
+                document.getElementById('filterCount').textContent = `Showing all ${data.length.toLocaleString()} files`;
+            })
+            .catch(error => {
+                console.error('Failed to load CSV:', error);
+                showError(error.message);
+            });
+    </script>
+</body>
+</html>

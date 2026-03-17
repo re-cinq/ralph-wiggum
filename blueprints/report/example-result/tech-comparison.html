@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - State Management Migration</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .tech-container {
+            padding: 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .section {
+            margin-bottom: 50px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border);
+            color: var(--color-text);
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+        }
+        .chart-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 25px;
+        }
+        .chart-card h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--color-primary);
+        }
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+        .legend-custom {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--color-text);
+        }
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .comparison-table th, .comparison-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--color-border);
+            color: var(--color-text);
+        }
+        .comparison-table th {
+            background: var(--color-card-bg);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--color-text-secondary);
+        }
+        .comparison-table td {
+            font-size: 13px;
+        }
+        .comparison-table tr:hover {
+            background: var(--color-hover);
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-zustand { background: rgba(10, 147, 237, 0.2); color: #0a93ed; }
+        .badge-query { background: rgba(255, 142, 35, 0.2); color: #ff8e23; }
+        .badge-both { background: var(--color-primary-bg); color: var(--color-primary); }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        .feature-breakdown {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .feature-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .feature-name {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--color-text);
+        }
+        .feature-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .feature-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .bar-label {
+            font-size: 11px;
+            width: 60px;
+            color: var(--color-text-secondary);
+        }
+        .bar-track {
+            flex: 1;
+            height: 8px;
+            background: var(--color-hover);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        .bar-fill.zustand { background: #0a93ed; }
+        .bar-fill.query { background: #ff8e23; }
+        .bar-value {
+            font-size: 11px;
+            width: 35px;
+            text-align: right;
+            font-family: monospace;
+            color: var(--color-text);
+        }
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .benefit-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .benefit-card h4 {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--color-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .benefit-card p {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            line-height: 1.5;
+        }
+        .benefit-icon {
+            width: 32px;
+            min-width: 32px;
+            height: 22px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .section-desc {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .benefit-icon.size { background: rgba(60, 200, 107, 0.2); }
+        .benefit-icon.simple { background: rgba(10, 147, 237, 0.2); }
+        .benefit-icon.perf { background: rgba(255, 142, 35, 0.2); }
+        .benefit-icon.ts { background: rgba(156, 39, 176, 0.2); }
+        .comparison-highlight {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 20px;
+            align-items: center;
+            margin-top: 20px;
+        }
+        .tech-box {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+        }
+        .tech-box.old {
+            border-color: rgba(200, 100, 100, 0.3);
+        }
+        .tech-box.new {
+            border-color: rgba(60, 200, 107, 0.3);
+        }
+        .tech-box h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .tech-box.old h3 { color: #c86464; }
+        .tech-box.new h3 { color: #3cc86b; }
+        .tech-box .metric {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-top: 15px;
+        }
+        .tech-box .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+        .arrow-box {
+            font-size: 28px;
+            color: var(--color-primary);
+        }
+        .badge-redux { background: rgba(200, 100, 100, 0.2); color: #c86464; }
+        @media (max-width: 1000px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .benefits-grid {
+                grid-template-columns: 1fr;
+            }
+            .comparison-highlight {
+                grid-template-columns: 1fr;
+            }
+            .arrow-box {
+                transform: rotate(90deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>State Management Migration</h1>
+            <p>Redux to Zustand migration benefits and target architecture</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="tech-container">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-value" style="color: #0a93ed">45%</div>
+                <div class="stat-label">Zustand (Client State)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color: #ff8e23">55%</div>
+                <div class="stat-label">React Query (Server State)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color: #3cc86b">-97%</div>
+                <div class="stat-label">Bundle Size Reduction</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" style="color: var(--color-primary)">70%</div>
+                <div class="stat-label">Less Boilerplate</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Migration Overview: Redux to Zustand</h2>
+            <p class="section-desc">Comparing the current Redux Toolkit implementation with the target Zustand architecture. The migration eliminates boilerplate code while significantly reducing bundle size.</p>
+            <div class="comparison-highlight">
+                <div class="tech-box old">
+                    <h3>Redux Toolkit</h3>
+                    <p style="color: var(--color-text-secondary); font-size: 13px;">Current state management</p>
+                    <div class="metric">Bundle Size</div>
+                    <div class="metric-value" style="color: #c86464;">~47 KB</div>
+                    <div class="metric">Boilerplate</div>
+                    <div class="metric-value" style="color: #c86464;">High</div>
+                </div>
+                <div class="arrow-box">&#8594;</div>
+                <div class="tech-box new">
+                    <h3>Zustand</h3>
+                    <p style="color: var(--color-text-secondary); font-size: 13px;">Target state management</p>
+                    <div class="metric">Bundle Size</div>
+                    <div class="metric-value" style="color: #3cc86b;">~1.2 KB</div>
+                    <div class="metric">Boilerplate</div>
+                    <div class="metric-value" style="color: #3cc86b;">Minimal</div>
+                </div>
+            </div>
+            <div class="benefits-grid">
+                <div class="benefit-card">
+                    <h4><span class="benefit-icon size">-97%</span> Smaller Bundle</h4>
+                    <p>Zustand is ~1.2KB minified vs Redux Toolkit's ~47KB. Combined with removing react-redux (~14KB), total savings of ~60KB in bundle size.</p>
+                </div>
+                <div class="benefit-card">
+                    <h4><span class="benefit-icon simple">10x</span> Less Boilerplate</h4>
+                    <p>No actions, reducers, or action creators needed. Simple hooks-based API with direct state mutations via Immer. A store can be defined in 10 lines vs 50+.</p>
+                </div>
+                <div class="benefit-card">
+                    <h4><span class="benefit-icon perf">0</span> Provider Wrappers</h4>
+                    <p>Zustand stores work without React Context providers. No Provider hell, simpler component tree, and easier testing without wrapper boilerplate.</p>
+                </div>
+                <div class="benefit-card">
+                    <h4><span class="benefit-icon ts">100%</span> TypeScript Native</h4>
+                    <p>Built with TypeScript from the ground up. Full type inference without manual type definitions for actions and state slices.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Code Comparison: Redux vs Zustand</h2>
+            <p class="section-desc">Side-by-side comparison of equivalent auth store implementations. Zustand requires ~70% less code while providing the same functionality with better TypeScript inference.</p>
+            <div class="charts-grid">
+                <div class="chart-card" style="background: rgba(200, 100, 100, 0.05);">
+                    <h3 style="color: #c86464;">Redux Toolkit (Current)</h3>
+                    <pre style="font-size: 11px; line-height: 1.4; color: var(--color-text); overflow-x: auto; background: var(--color-hover); padding: 15px; border-radius: 8px; margin: 0;">
+// authSlice.ts - 45+ lines
+import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+
+interface AuthState {
+  user: User | null
+  isLoading: boolean
+}
+
+const initialState: AuthState = {
+  user: null,
+  isLoading: false
+}
+
+export const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  reducers: {
+    setUser: (state, action: PayloadAction&lt;User&gt;) => {
+      state.user = action.payload
+    },
+    setLoading: (state, action: PayloadAction&lt;boolean&gt;) => {
+      state.isLoading = action.payload
+    },
+    logout: (state) => {
+      state.user = null
+    }
+  }
+})
+
+export const { setUser, setLoading, logout } = authSlice.actions
+export const selectUser = (state: RootState) => state.auth.user
+
+// Usage in component
+const user = useSelector(selectUser)
+const dispatch = useDispatch()
+dispatch(setUser(userData))</pre>
+                </div>
+                <div class="chart-card" style="background: rgba(60, 200, 107, 0.05);">
+                    <h3 style="color: #3cc86b;">Zustand (Target)</h3>
+                    <pre style="font-size: 11px; line-height: 1.4; color: var(--color-text); overflow-x: auto; background: var(--color-hover); padding: 15px; border-radius: 8px; margin: 0;">
+// authStore.ts - 15 lines
+import { create } from 'zustand'
+
+interface AuthStore {
+  user: User | null
+  isLoading: boolean
+  setUser: (user: User) => void
+  setLoading: (loading: boolean) => void
+  logout: () => void
+}
+
+export const useAuthStore = create&lt;AuthStore&gt;((set) => ({
+  user: null,
+  isLoading: false,
+  setUser: (user) => set({ user }),
+  setLoading: (isLoading) => set({ isLoading }),
+  logout: () => set({ user: null })
+}))
+
+// Usage in component - direct, no dispatch
+const { user, setUser } = useAuthStore()
+setUser(userData)</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Target State Management Distribution</h2>
+            <p class="section-desc">How state management responsibilities will be divided in the new architecture. Zustand handles client-side state (UI, auth, preferences) while React Query manages server state (API data, caching, synchronization).</p>
+            <div class="chart-card" style="max-width: 500px; margin: 0 auto;">
+                <h3>Zustand vs React Query by Feature</h3>
+                <div class="chart-container">
+                    <canvas id="stateChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Target Architecture: Feature-by-Feature Breakdown</h2>
+            <p class="section-desc">Detailed breakdown of how each feature module will use state management. Higher Zustand % indicates more client-side state (UI, selections, local preferences). Higher React Query % indicates more server-fetched data (lists, entities, calculations).</p>
+            <div class="feature-breakdown">
+                <div class="feature-card">
+                    <div class="feature-name">Authentication</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 80%"></div></div>
+                            <span class="bar-value">80%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 20%"></div></div>
+                            <span class="bar-value">20%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-name">My Fleet / My Entityes</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 30%"></div></div>
+                            <span class="bar-value">30%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 70%"></div></div>
+                            <span class="bar-value">70%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-name">Circular Inbox</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 40%"></div></div>
+                            <span class="bar-value">40%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 60%"></div></div>
+                            <span class="bar-value">60%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-name">Voyage Calculator</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 60%"></div></div>
+                            <span class="bar-value">60%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 40%"></div></div>
+                            <span class="bar-value">40%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-name">Negotiations</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 50%"></div></div>
+                            <span class="bar-value">50%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 50%"></div></div>
+                            <span class="bar-value">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-name">Model/Port Database</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 20%"></div></div>
+                            <span class="bar-value">20%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 80%"></div></div>
+                            <span class="bar-value">80%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-name">Real-time (Socket.io)</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 70%"></div></div>
+                            <span class="bar-value">70%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 30%"></div></div>
+                            <span class="bar-value">30%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-name">Analytics/Stats</div>
+                    <div class="feature-bars">
+                        <div class="feature-bar">
+                            <span class="bar-label">Zustand</span>
+                            <div class="bar-track"><div class="bar-fill zustand" style="width: 25%"></div></div>
+                            <span class="bar-value">25%</span>
+                        </div>
+                        <div class="feature-bar">
+                            <span class="bar-label">Query</span>
+                            <div class="bar-track"><div class="bar-fill query" style="width: 75%"></div></div>
+                            <span class="bar-value">75%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Target Architecture: State Management Responsibilities</h2>
+            <p class="section-desc">Clear separation of concerns between Zustand and React Query. This pattern prevents the common Redux anti-pattern of storing server data in global state, leading to better cache management and fewer re-renders.</p>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Aspect</th>
+                        <th>Zustand (Client State)</th>
+                        <th>React Query (Server State)</th>
+                        <th>Use Case</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>User Session</td>
+                        <td><span class="badge badge-zustand">Primary</span></td>
+                        <td><span class="badge badge-query">Secondary</span></td>
+                        <td>Auth state, current user, permissions</td>
+                    </tr>
+                    <tr>
+                        <td>UI State</td>
+                        <td><span class="badge badge-zustand">Primary</span></td>
+                        <td>-</td>
+                        <td>Modals, sidebars, filters, selections</td>
+                    </tr>
+                    <tr>
+                        <td>Server Data (Lists)</td>
+                        <td><span class="badge badge-zustand">Secondary</span></td>
+                        <td><span class="badge badge-query">Primary</span></td>
+                        <td>Models, cargoes, circulars, projects</td>
+                    </tr>
+                    <tr>
+                        <td>Server Data (Details)</td>
+                        <td>-</td>
+                        <td><span class="badge badge-query">Primary</span></td>
+                        <td>Entity details, calculations, stats</td>
+                    </tr>
+                    <tr>
+                        <td>Real-time Updates</td>
+                        <td><span class="badge badge-zustand">Primary</span></td>
+                        <td><span class="badge badge-query">Invalidation</span></td>
+                        <td>Socket.io events trigger Zustand updates</td>
+                    </tr>
+                    <tr>
+                        <td>Form State</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>Formik (local state)</td>
+                    </tr>
+                    <tr>
+                        <td>Calculator State</td>
+                        <td><span class="badge badge-zustand">Primary</span></td>
+                        <td><span class="badge badge-query">API calls</span></td>
+                        <td>Complex interdependent state</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // State Management Chart
+        const stateCtx = document.getElementById('stateChart').getContext('2d');
+        new Chart(stateCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Zustand', 'React Query', 'Local/Context'],
+                datasets: [{
+                    data: [45, 45, 10],
+                    backgroundColor: ['#3498db', '#ff7463', '#4ecdc4'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#888',
+                            padding: 20,
+                            font: { size: 12 }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

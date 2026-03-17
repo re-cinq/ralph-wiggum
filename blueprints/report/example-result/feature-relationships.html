@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Feature Relationships</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .graph-container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+        .sidebar {
+            width: 280px;
+            background: var(--color-bg-card);
+            border-right: 1px solid var(--color-border-light);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .sidebar h3 {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .legend-item:hover { opacity: 0.8; }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        .legend-label { font-size: 13px; }
+        .legend-count {
+            margin-left: auto;
+            background: var(--color-bg-card-hover);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+        }
+        #graph { flex: 1; overflow: hidden; }
+        .node { cursor: pointer; }
+        .node circle {
+            stroke: var(--color-bg-body);
+            stroke-width: 2px;
+            transition: all 0.2s;
+        }
+        .node:hover circle {
+            stroke-width: 3px;
+            filter: brightness(1.2);
+        }
+        .node text {
+            font-size: 11px;
+            fill: var(--color-text-primary);
+            pointer-events: none;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        [data-theme="dark"] .node text {
+            fill: #fff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+        .link {
+            stroke: var(--color-border);
+            stroke-width: 1.5px;
+        }
+        [data-theme="dark"] .link {
+            stroke: rgba(255,255,255,0.3);
+        }
+        .link.highlighted {
+            stroke: var(--color-button);
+            stroke-width: 3px;
+        }
+        .tooltip {
+            background: var(--color-bg-card);
+            border: 1px solid var(--color-border);
+            box-shadow: var(--shadow-lg);
+            color: var(--color-text-primary);
+        }
+        [data-theme="light"] .tooltip {
+            background: #ffffff;
+            border: 1px solid #d1d5db;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        .tooltip.visible { opacity: 1; }
+        .tooltip h4 {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--color-button);
+        }
+        [data-theme="light"] .tooltip h4 {
+            color: #0064b4;
+        }
+        .tooltip p {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+        [data-theme="light"] .tooltip p {
+            color: #4b5563;
+        }
+        .tooltip .deps {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--color-border-light);
+        }
+        [data-theme="light"] .tooltip .deps {
+            border-top-color: #e5e7eb;
+        }
+        .tooltip .deps span {
+            display: inline-block;
+            background: var(--color-bg-card-hover);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 2px;
+            font-size: 11px;
+            color: var(--color-text-primary);
+        }
+        [data-theme="light"] .tooltip .deps span {
+            background: #f3f4f6;
+            color: #374151;
+        }
+        .stats {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--color-border-light);
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 13px;
+        }
+        .stat-value {
+            color: var(--color-button);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Feature Relationships Network</h1>
+            <p>Interactive visualization of 46 platform features and their dependencies</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link">
+                <span>←</span> Back to Index
+            </a>
+        </div>
+    </div>
+    <div class="graph-container">
+        <div class="sidebar">
+            <h3>Feature Categories</h3>
+            <div id="legend"></div>
+            <div class="stats">
+                <h3>Statistics</h3>
+                <div class="stat-item">
+                    <span>Total Features</span>
+                    <span class="stat-value">46</span>
+                </div>
+                <div class="stat-item">
+                    <span>Total Connections</span>
+                    <span class="stat-value" id="connectionCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Avg Dependencies</span>
+                    <span class="stat-value" id="avgDeps">0</span>
+                </div>
+            </div>
+        </div>
+        <div id="graph"></div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const categories = {
+            'Core': { color: '#f00046', features: ['Authentication', 'Token Management', 'Data Loaders', 'Permissions'] },
+            'Portfolio': { color: '#0a93ed', features: ['My Fleet', 'My Entityes', 'Projects', 'Fixtures'] },
+            'Market': { color: '#0064b4', features: ['Circular Inbox', 'Circular Stats', 'Spotifind', 'Competitors'] },
+            'Calculators': { color: '#3cc86b', features: ['Distance Calc', 'Voyage Calc', 'TC Calc', 'Multi Calc'] },
+            'Negotiations': { color: '#ff8e23', features: ['Negotiations', 'Templates', 'PDF Export'] },
+            'Database': { color: '#438a7e', features: ['Model DB', 'Port DB', 'Global Search'] },
+            'User Management': { color: '#40a2ff', features: ['User Settings', 'Company Mgmt', 'Subscription', 'Contacts', 'Notifications'] },
+            'Infrastructure': { color: '#607d8b', features: ['Workspace', 'Real-time', 'Analytics', 'Security'] },
+            'Cross-Cutting': { color: '#f75f4e', features: ['Error Handling', 'Form Validation', 'Maps', 'Filters', 'Export', 'Performance'] },
+            'Admin': { color: '#00467e', features: ['Admin Backend', 'Parser Monitor'] },
+            'Onboarding': { color: '#ffbf00', features: ['Signup', 'Password Reset', 'Onboarding', 'Cookie Consent', 'Help Center', 'Dashboard'] }
+        };
+
+        const nodes = [];
+        const links = [];
+        const nodeMap = {};
+
+        // Create nodes
+        let id = 0;
+        Object.entries(categories).forEach(([category, data]) => {
+            data.features.forEach(feature => {
+                const node = { id: id++, name: feature, category, color: data.color };
+                nodes.push(node);
+                nodeMap[feature] = node;
+            });
+        });
+
+        // Define relationships
+        const relationships = [
+            // Core dependencies
+            ['Token Management', 'Authentication'],
+            ['Data Loaders', 'Authentication'],
+            ['Permissions', 'Authentication'],
+            ['Permissions', 'Data Loaders'],
+
+            // Portfolio flows
+            ['My Fleet', 'Authentication'],
+            ['My Entityes', 'Authentication'],
+            ['My Fleet', 'Workspace'],
+            ['My Entityes', 'Workspace'],
+            ['Projects', 'My Fleet'],
+            ['Projects', 'My Entityes'],
+            ['Fixtures', 'Projects'],
+            ['Fixtures', 'Negotiations'],
+
+            // Market intelligence
+            ['Circular Inbox', 'Authentication'],
+            ['Circular Inbox', 'Workspace'],
+            ['Circular Stats', 'Circular Inbox'],
+            ['Spotifind', 'Circular Inbox'],
+            ['Spotifind', 'My Fleet'],
+            ['Competitors', 'Model DB'],
+            ['Competitors', 'Projects'],
+
+            // Calculators
+            ['Distance Calc', 'Port DB'],
+            ['Voyage Calc', 'Distance Calc'],
+            ['Voyage Calc', 'My Fleet'],
+            ['Voyage Calc', 'My Entityes'],
+            ['TC Calc', 'Voyage Calc'],
+            ['Multi Calc', 'Voyage Calc'],
+            ['Multi Calc', 'Projects'],
+
+            // Negotiations
+            ['Negotiations', 'Projects'],
+            ['Negotiations', 'Templates'],
+            ['PDF Export', 'Negotiations'],
+
+            // Database
+            ['Model DB', 'Global Search'],
+            ['Port DB', 'Global Search'],
+            ['My Fleet', 'Model DB'],
+            ['My Entityes', 'Port DB'],
+
+            // User management
+            ['User Settings', 'Authentication'],
+            ['Company Mgmt', 'User Settings'],
+            ['Subscription', 'Company Mgmt'],
+            ['Contacts', 'User Settings'],
+            ['Notifications', 'Real-time'],
+
+            // Infrastructure
+            ['Workspace', 'Company Mgmt'],
+            ['Real-time', 'Authentication'],
+            ['Analytics', 'Authentication'],
+            ['Security', 'Authentication'],
+
+            // Cross-cutting
+            ['Form Validation', 'Error Handling'],
+            ['Maps', 'Port DB'],
+            ['Maps', 'Model DB'],
+            ['Filters', 'Circular Inbox'],
+            ['Filters', 'My Fleet'],
+            ['Filters', 'My Entityes'],
+            ['Export', 'My Fleet'],
+            ['Export', 'My Entityes'],
+            ['Export', 'Circular Inbox'],
+
+            // Onboarding
+            ['Signup', 'Authentication'],
+            ['Password Reset', 'Authentication'],
+            ['Onboarding', 'Signup'],
+            ['Cookie Consent', 'Analytics'],
+            ['Help Center', 'Authentication'],
+            ['Dashboard', 'My Fleet'],
+            ['Dashboard', 'My Entityes'],
+            ['Dashboard', 'Projects'],
+            ['Dashboard', 'Notifications'],
+            ['Dashboard', 'Maps']
+        ];
+
+        relationships.forEach(([source, target]) => {
+            if (nodeMap[source] && nodeMap[target]) {
+                links.push({
+                    source: nodeMap[source].id,
+                    target: nodeMap[target].id
+                });
+            }
+        });
+
+        // Update stats
+        document.getElementById('connectionCount').textContent = links.length;
+        document.getElementById('avgDeps').textContent = (links.length / nodes.length).toFixed(1);
+
+        // Create legend
+        const legend = document.getElementById('legend');
+        Object.entries(categories).forEach(([name, data]) => {
+            const item = document.createElement('div');
+            item.className = 'legend-item';
+            item.innerHTML = `
+                <div class="legend-color" style="background: ${data.color}"></div>
+                <span class="legend-label">${name}</span>
+                <span class="legend-count">${data.features.length}</span>
+            `;
+            item.onclick = () => highlightCategory(name);
+            legend.appendChild(item);
+        });
+
+        // Create graph
+        const container = document.getElementById('graph');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        const svg = d3.select('#graph')
+            .append('svg')
+            .attr('width', width)
+            .attr('height', height);
+
+        const g = svg.append('g');
+
+        // Zoom behavior
+        const zoom = d3.zoom()
+            .scaleExtent([0.3, 3])
+            .on('zoom', (event) => g.attr('transform', event.transform));
+
+        svg.call(zoom);
+
+        // Force simulation
+        const simulation = d3.forceSimulation(nodes)
+            .force('link', d3.forceLink(links).id(d => d.id).distance(100))
+            .force('charge', d3.forceManyBody().strength(-400))
+            .force('center', d3.forceCenter(width / 2, height / 2))
+            .force('collision', d3.forceCollide().radius(40));
+
+        // Create links
+        const link = g.append('g')
+            .selectAll('line')
+            .data(links)
+            .enter()
+            .append('line')
+            .attr('class', 'link');
+
+        // Create nodes
+        const node = g.append('g')
+            .selectAll('.node')
+            .data(nodes)
+            .enter()
+            .append('g')
+            .attr('class', 'node')
+            .call(d3.drag()
+                .on('start', dragstarted)
+                .on('drag', dragged)
+                .on('end', dragended));
+
+        node.append('circle')
+            .attr('r', d => 20 + getConnectionCount(d.id) * 2)
+            .attr('fill', d => d.color);
+
+        node.append('text')
+            .attr('dy', 35)
+            .attr('text-anchor', 'middle')
+            .text(d => d.name);
+
+        // Tooltip
+        const tooltip = document.getElementById('tooltip');
+
+        node.on('mouseover', function(event, d) {
+            const deps = getConnections(d.id);
+            tooltip.innerHTML = `
+                <h4>${d.name}</h4>
+                <p>Category: ${d.category}</p>
+                <div class="deps">
+                    <p>Connections (${deps.length}):</p>
+                    ${deps.map(n => `<span>${n}</span>`).join('')}
+                </div>
+            `;
+            tooltip.style.left = (event.pageX + 10) + 'px';
+            tooltip.style.top = (event.pageY + 10) + 'px';
+            tooltip.classList.add('visible');
+
+            // Highlight connected links
+            link.classed('highlighted', l => l.source.id === d.id || l.target.id === d.id);
+        });
+
+        node.on('mouseout', function() {
+            tooltip.classList.remove('visible');
+            link.classed('highlighted', false);
+        });
+
+        simulation.on('tick', () => {
+            link
+                .attr('x1', d => d.source.x)
+                .attr('y1', d => d.source.y)
+                .attr('x2', d => d.target.x)
+                .attr('y2', d => d.target.y);
+
+            node.attr('transform', d => `translate(${d.x},${d.y})`);
+        });
+
+        function dragstarted(event) {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            event.subject.fx = event.subject.x;
+            event.subject.fy = event.subject.y;
+        }
+
+        function dragged(event) {
+            event.subject.fx = event.x;
+            event.subject.fy = event.y;
+        }
+
+        function dragended(event) {
+            if (!event.active) simulation.alphaTarget(0);
+            event.subject.fx = null;
+            event.subject.fy = null;
+        }
+
+        function getConnectionCount(id) {
+            return links.filter(l => l.source.id === id || l.target.id === id || l.source === id || l.target === id).length;
+        }
+
+        function getConnections(id) {
+            const connected = new Set();
+            links.forEach(l => {
+                const sourceId = typeof l.source === 'object' ? l.source.id : l.source;
+                const targetId = typeof l.target === 'object' ? l.target.id : l.target;
+                if (sourceId === id) connected.add(nodes[targetId].name);
+                if (targetId === id) connected.add(nodes[sourceId].name);
+            });
+            return Array.from(connected);
+        }
+
+        function highlightCategory(category) {
+            const catNodes = categories[category].features;
+            node.style('opacity', d => catNodes.includes(d.name) ? 1 : 0.2);
+            link.style('opacity', l => {
+                const sourceName = typeof l.source === 'object' ? l.source.name : nodes[l.source].name;
+                const targetName = typeof l.target === 'object' ? l.target.name : nodes[l.target].name;
+                return catNodes.includes(sourceName) || catNodes.includes(targetName) ? 1 : 0.1;
+            });
+            setTimeout(() => {
+                node.style('opacity', 1);
+                link.style('opacity', 1);
+            }, 3000);
+        }
+
+        // Initial zoom to fit
+        svg.call(zoom.transform, d3.zoomIdentity.translate(50, 50).scale(0.8));
+    </script>
+</body>
+</html>

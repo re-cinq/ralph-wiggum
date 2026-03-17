@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Technical Architecture</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .arch-container {
+            padding: 40px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .section {
+            margin-bottom: 50px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--color-text);
+        }
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 20px;
+            background: var(--color-primary);
+            border-radius: 2px;
+        }
+        .tech-stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .tech-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+        .tech-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--color-primary);
+            background: var(--color-hover);
+        }
+        .tech-icon {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .tech-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--color-text);
+        }
+        .tech-version {
+            font-size: 12px;
+            color: var(--color-button);
+            font-family: monospace;
+        }
+        .tech-desc {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-top: 8px;
+        }
+        .architecture-diagram {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 40px;
+            position: relative;
+        }
+        .layer {
+            background: var(--color-hover);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .layer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .layer-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-primary);
+        }
+        .layer-tag {
+            font-size: 10px;
+            padding: 3px 10px;
+            background: var(--color-primary-bg);
+            border-radius: 4px;
+            color: var(--color-primary);
+        }
+        .layer-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .layer-item {
+            background: var(--color-card-bg);
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--color-text);
+        }
+        .layer-item .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .provider-chain {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+        .provider {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 15px 20px;
+            position: relative;
+            margin-left: 0;
+            transition: all 0.2s;
+        }
+        .provider:hover {
+            background: var(--color-hover);
+            border-color: var(--color-primary);
+        }
+        .provider::before {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: -15px;
+            width: 2px;
+            height: 15px;
+            background: var(--color-primary);
+            opacity: 0.3;
+        }
+        .provider:first-child::before {
+            display: none;
+        }
+        .provider-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+        .provider-desc {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            margin-top: 4px;
+        }
+        .provider-num {
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            background: var(--color-button);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+        .metric-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--color-button);
+        }
+        .metric-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        .metric-bar {
+            height: 6px;
+            background: var(--color-hover);
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        .metric-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-button));
+            border-radius: 3px;
+        }
+        .perf-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .perf-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .perf-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--color-text);
+        }
+        .perf-score {
+            background: var(--color-primary-bg);
+            color: var(--color-primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .perf-list {
+            list-style: none;
+        }
+        .perf-list li {
+            padding: 8px 0;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            justify-content: space-between;
+        }
+        .perf-list li:last-child {
+            border-bottom: none;
+        }
+        .perf-list .value {
+            color: var(--color-button);
+            font-family: monospace;
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        @media (max-width: 1200px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .security-matrix {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .security-item {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .security-item.warning {
+            border-color: rgba(255, 191, 0, 0.5);
+        }
+        .security-item.good {
+            border-color: rgba(60, 200, 107, 0.3);
+        }
+        .security-name {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--color-text);
+        }
+        .security-status {
+            font-size: 11px;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .security-status.implemented {
+            background: rgba(60, 200, 107, 0.2);
+            color: #3cc86b;
+        }
+        .security-status.partial {
+            background: rgba(255, 191, 0, 0.2);
+            color: #ffbf00;
+        }
+        .security-status.missing {
+            background: rgba(240, 0, 70, 0.2);
+            color: #f00046;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Technical Architecture</h1>
+            <p>Frontend stack, provider hierarchy, and performance metrics</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="arch-container">
+        <div class="section">
+            <h2 class="section-title">Technology Stack</h2>
+            <div class="tech-stack">
+                <div class="tech-card">
+                    <div class="tech-icon">⚛️</div>
+                    <div class="tech-name">React</div>
+                    <div class="tech-version">v18.3.1</div>
+                    <div class="tech-desc">UI framework with concurrent features</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">📘</div>
+                    <div class="tech-name">TypeScript</div>
+                    <div class="tech-version">v5.4.5</div>
+                    <div class="tech-desc">Type-safe JavaScript</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">⚡</div>
+                    <div class="tech-name">Vite</div>
+                    <div class="tech-version">v5.x</div>
+                    <div class="tech-desc">Build tool with HMR</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🔄</div>
+                    <div class="tech-name">Redux Toolkit</div>
+                    <div class="tech-version">v2.x</div>
+                    <div class="tech-desc">Global state management</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🔍</div>
+                    <div class="tech-name">React Query</div>
+                    <div class="tech-version">v5.x</div>
+                    <div class="tech-desc">Server state & caching</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🐜</div>
+                    <div class="tech-name">Ant Design</div>
+                    <div class="tech-version">v5.x</div>
+                    <div class="tech-desc">UI component library</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">💅</div>
+                    <div class="tech-name">Styled Components</div>
+                    <div class="tech-version">v6.x</div>
+                    <div class="tech-desc">CSS-in-JS styling</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🛣️</div>
+                    <div class="tech-name">React Router</div>
+                    <div class="tech-version">v6.x</div>
+                    <div class="tech-desc">Client-side routing</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🗺️</div>
+                    <div class="tech-name">Mapbox GL</div>
+                    <div class="tech-version">v3.x</div>
+                    <div class="tech-desc">Interactive maps</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🎯</div>
+                    <div class="tech-name">deck.gl</div>
+                    <div class="tech-version">v9.x</div>
+                    <div class="tech-desc">WebGL map layers</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">📝</div>
+                    <div class="tech-name">Formik</div>
+                    <div class="tech-version">v2.x</div>
+                    <div class="tech-desc">Form state management</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">✅</div>
+                    <div class="tech-name">Zod / Yup</div>
+                    <div class="tech-version">v3.x</div>
+                    <div class="tech-desc">Schema validation</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">📊</div>
+                    <div class="tech-name">ECharts</div>
+                    <div class="tech-version">v5.x</div>
+                    <div class="tech-desc">Data visualization</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🔌</div>
+                    <div class="tech-name">Socket.io</div>
+                    <div class="tech-version">v4.x</div>
+                    <div class="tech-desc">Real-time updates</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🎏</div>
+                    <div class="tech-name">Unleash</div>
+                    <div class="tech-version">v5.x</div>
+                    <div class="tech-desc">Feature flags</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🧪</div>
+                    <div class="tech-name">Jest + RTL</div>
+                    <div class="tech-version">v29.x</div>
+                    <div class="tech-desc">Testing framework</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Bundle Metrics</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value">290</div>
+                    <div class="metric-label">JS Chunks</div>
+                    <div class="metric-bar"><div class="metric-fill" style="width: 80%"></div></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">3.1MB</div>
+                    <div class="metric-label">Main Bundle</div>
+                    <div class="metric-bar"><div class="metric-fill" style="width: 65%"></div></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">464</div>
+                    <div class="metric-label">Test Files</div>
+                    <div class="metric-bar"><div class="metric-fill" style="width: 70%"></div></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">70+</div>
+                    <div class="metric-label">Zod Schemas</div>
+                    <div class="metric-bar"><div class="metric-fill" style="width: 85%"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-col">
+            <div class="section">
+                <h2 class="section-title">Provider Hierarchy (App.tsx)</h2>
+                <div class="provider-chain">
+                    <div class="provider">
+                        <span class="provider-num">1</span>
+                        <div class="provider-name">StrictMode</div>
+                        <div class="provider-desc">Development checks & warnings</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">2</span>
+                        <div class="provider-name">UnleashProvider</div>
+                        <div class="provider-desc">Feature flags context</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">3</span>
+                        <div class="provider-name">StyledComponentsProvider</div>
+                        <div class="provider-desc">Theme & global styles</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">4</span>
+                        <div class="provider-name">AntdConfigProvider</div>
+                        <div class="provider-desc">Ant Design configuration</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">5</span>
+                        <div class="provider-name">ErrorBoundary</div>
+                        <div class="provider-desc">Global error catching</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">6</span>
+                        <div class="provider-name">ReduxProvider</div>
+                        <div class="provider-desc">Redux store context</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">7</span>
+                        <div class="provider-name">HelmetProvider</div>
+                        <div class="provider-desc">Document head management</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">8</span>
+                        <div class="provider-name">QueryClientProvider</div>
+                        <div class="provider-desc">React Query cache</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">9</span>
+                        <div class="provider-name">UserLoader</div>
+                        <div class="provider-desc">User session & data</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">10</span>
+                        <div class="provider-name">DndProvider</div>
+                        <div class="provider-desc">Drag & drop context</div>
+                    </div>
+                    <div class="provider">
+                        <span class="provider-num">11</span>
+                        <div class="provider-name">BrowserRouter</div>
+                        <div class="provider-desc">Routing context</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Architecture Layers</h2>
+                <div class="architecture-diagram">
+                    <div class="layer">
+                        <div class="layer-header">
+                            <span class="layer-title">Presentation Layer</span>
+                            <span class="layer-tag">React Components</span>
+                        </div>
+                        <div class="layer-content">
+                            <div class="layer-item"><span class="dot" style="background: #e74c3c"></span>Screens</div>
+                            <div class="layer-item"><span class="dot" style="background: #3498db"></span>Widgets</div>
+                            <div class="layer-item"><span class="dot" style="background: #2ecc71"></span>Forms</div>
+                            <div class="layer-item"><span class="dot" style="background: #9b59b6"></span>Modals</div>
+                            <div class="layer-item"><span class="dot" style="background: #f39c12"></span>Grids</div>
+                        </div>
+                    </div>
+                    <div class="layer">
+                        <div class="layer-header">
+                            <span class="layer-title">State Management</span>
+                            <span class="layer-tag">Hybrid Approach</span>
+                        </div>
+                        <div class="layer-content">
+                            <div class="layer-item"><span class="dot" style="background: #9b59b6"></span>Redux (UI state)</div>
+                            <div class="layer-item"><span class="dot" style="background: #1abc9c"></span>React Query (server)</div>
+                            <div class="layer-item"><span class="dot" style="background: #e91e63"></span>Context (local)</div>
+                            <div class="layer-item"><span class="dot" style="background: #607d8b"></span>URL params</div>
+                        </div>
+                    </div>
+                    <div class="layer">
+                        <div class="layer-header">
+                            <span class="layer-title">Business Logic</span>
+                            <span class="layer-tag">Hooks & Utils</span>
+                        </div>
+                        <div class="layer-content">
+                            <div class="layer-item"><span class="dot" style="background: #4ecdc4"></span>Custom Hooks</div>
+                            <div class="layer-item"><span class="dot" style="background: #45b7d1"></span>Validators (Zod)</div>
+                            <div class="layer-item"><span class="dot" style="background: #96ceb4"></span>Transformers</div>
+                            <div class="layer-item"><span class="dot" style="background: #ffeaa7"></span>Calculators</div>
+                        </div>
+                    </div>
+                    <div class="layer">
+                        <div class="layer-header">
+                            <span class="layer-title">Data Layer</span>
+                            <span class="layer-tag">API & Cache</span>
+                        </div>
+                        <div class="layer-content">
+                            <div class="layer-item"><span class="dot" style="background: #fd79a8"></span>REST APIs</div>
+                            <div class="layer-item"><span class="dot" style="background: #a29bfe"></span>Socket.io</div>
+                            <div class="layer-item"><span class="dot" style="background: #00b894"></span>Query Cache</div>
+                            <div class="layer-item"><span class="dot" style="background: #74b9ff"></span>Local Storage</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Performance & Optimization</h2>
+            <div class="perf-grid">
+                <div class="perf-card">
+                    <div class="perf-title">Bundle Optimization <span class="perf-score">8/10</span></div>
+                    <ul class="perf-list">
+                        <li><span>Route splitting</span><span class="value">290 chunks</span></li>
+                        <li><span>Compression</span><span class="value">Gzip + Brotli</span></li>
+                        <li><span>Tree shaking</span><span class="value">Enabled</span></li>
+                        <li><span>Source maps</span><span class="value">Hidden</span></li>
+                    </ul>
+                </div>
+                <div class="perf-card">
+                    <div class="perf-title">React Optimization <span class="perf-score">5/10</span></div>
+                    <ul class="perf-list">
+                        <li><span>useMemo calls</span><span class="value">315</span></li>
+                        <li><span>useCallback calls</span><span class="value">91</span></li>
+                        <li><span>React.memo</span><span class="value">2 (needs work)</span></li>
+                        <li><span>Debounce/throttle</span><span class="value">99</span></li>
+                    </ul>
+                </div>
+                <div class="perf-card">
+                    <div class="perf-title">Caching Strategy <span class="perf-score">8/10</span></div>
+                    <ul class="perf-list">
+                        <li><span>React Query</span><span class="value">Sophisticated</span></li>
+                        <li><span>Asset cache</span><span class="value">1 year</span></li>
+                        <li><span>CSRF refresh</span><span class="value">60 seconds</span></li>
+                        <li><span>Service Worker</span><span class="value">Not used</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Security Implementation</h2>
+            <div class="security-matrix">
+                <div class="security-item good">
+                    <div class="security-name">OAuth 2.0 Authentication</div>
+                    <span class="security-status implemented">Implemented</span>
+                </div>
+                <div class="security-item good">
+                    <div class="security-name">CSRF Protection</div>
+                    <span class="security-status implemented">Implemented</span>
+                </div>
+                <div class="security-item good">
+                    <div class="security-name">Token Auto-Refresh</div>
+                    <span class="security-status implemented">Implemented</span>
+                </div>
+                <div class="security-item good">
+                    <div class="security-name">Input Validation (Zod)</div>
+                    <span class="security-status implemented">Implemented</span>
+                </div>
+                <div class="security-item warning">
+                    <div class="security-name">XSS Prevention</div>
+                    <span class="security-status partial">Partial (dangerouslySetInnerHTML used)</span>
+                </div>
+                <div class="security-item warning">
+                    <div class="security-name">Content Security Policy</div>
+                    <span class="security-status missing">Missing</span>
+                </div>
+                <div class="security-item warning">
+                    <div class="security-name">Security Headers</div>
+                    <span class="security-status missing">Missing (X-Frame-Options, HSTS)</span>
+                </div>
+                <div class="security-item warning">
+                    <div class="security-name">API Key Storage</div>
+                    <span class="security-status partial">Exposed in window object</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

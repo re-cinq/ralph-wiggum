@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - BDD Scenario Coverage</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .page-container {
+            min-height: 100vh;
+        }
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .main-container { padding: 30px 40px; max-width: 1600px; margin: 0 auto; }
+        .stats-hero {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .hero-stat {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+        .hero-value { font-size: 32px; font-weight: 800; color: var(--color-button); }
+        .hero-label { font-size: 11px; color: var(--color-text-muted); text-transform: uppercase; margin-top: 5px; }
+        .section { margin-bottom: 40px; }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--color-border-light);
+            color: var(--color-text-primary);
+        }
+        .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .chart-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+        .chart-card h3 { font-size: 14px; margin-bottom: 15px; color: var(--color-text-primary); }
+        .chart-container { height: 300px; }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        .feature-card {
+            background: var(--color-bg-body);
+            border: 1px solid var(--color-border-light);
+            border-radius: 10px;
+            padding: 15px;
+            transition: all 0.2s;
+            box-shadow: var(--shadow-sm);
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .feature-card:hover {
+            border-color: var(--color-primary);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+        .feature-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .feature-name { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
+        .feature-count { font-size: 18px; font-weight: 800; color: var(--color-button); }
+        .feature-bar {
+            height: 6px;
+            background: var(--color-bg-card);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .feature-fill { height: 100%; border-radius: 3px; }
+        .feature-breakdown {
+            display: flex;
+            gap: 10px;
+            font-size: 10px;
+            color: var(--color-text-secondary);
+            flex-wrap: wrap;
+        }
+        .breakdown-item { display: flex; align-items: center; gap: 4px; }
+        .breakdown-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-secondary); }
+        .legend-color { width: 14px; height: 14px; border-radius: 3px; }
+        .spec-link {
+            font-size: 10px;
+            color: var(--color-button);
+            text-decoration: none;
+            margin-top: 8px;
+            display: inline-block;
+        }
+        .spec-link:hover { text-decoration: underline; }
+        @media (max-width: 1200px) {
+            .stats-hero { grid-template-columns: repeat(3, 1fr); }
+            .charts-row { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .stats-hero { grid-template-columns: repeat(2, 1fr); }
+            .main-container { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="header">
+            <div class="header-left">
+                <h1>BDD Scenario Coverage</h1>
+                <p>1,655 Gherkin scenarios mapped across 34 documented features</p>
+            </div>
+            <div class="header-right">
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                    <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                    </svg>
+                    <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+                <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+            </div>
+        </div>
+        <div class="main-container">
+            <div class="stats-hero">
+                <div class="hero-stat">
+                    <div class="hero-value">1,655</div>
+                    <div class="hero-label">Total Scenarios</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-value">34</div>
+                    <div class="hero-label">Features Documented</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-value">51K</div>
+                    <div class="hero-label">Lines of Specs</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-value">49</div>
+                    <div class="hero-label">Avg Scenarios/Feature</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="hero-value">100%</div>
+                    <div class="hero-label">Coverage</div>
+                </div>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #3cc86b"></div>
+                    <span>Happy Path</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff8e23"></div>
+                    <span>Edge Cases</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f00046"></div>
+                    <span>Error Handling</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #0a93ed"></div>
+                    <span>Permissions</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Scenarios by Category</h2>
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3>Distribution by Feature Area</h3>
+                        <div class="chart-container">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Scenario Types</h3>
+                        <div class="chart-container">
+                            <canvas id="typesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Feature Breakdown (Click to view spec)</h2>
+                <div class="feature-grid" id="featureGrid"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Top 10 Most Documented Features</h2>
+                <div class="chart-card">
+                    <div class="chart-container" style="height: 350px;">
+                        <canvas id="topFeaturesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme management
+        function getPreferredTheme() {
+            const stored = localStorage.getItem('sample-viz-theme');
+            if (stored) return stored;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('sample-viz-theme', theme);
+            updateChartColors(theme);
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+
+        function updateChartColors(theme) {
+            const textColor = theme === 'dark' ? '#ffffff' : '#333333';
+            const gridColor = theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+
+            Chart.defaults.color = textColor;
+            Chart.defaults.scale.grid.color = gridColor;
+        }
+
+        setTheme(getPreferredTheme());
+
+        const features = [
+            { name: 'Voyage Calculator', file: 'feature-voyage-calculator.md', scenarios: 120, happy: 45, edge: 40, error: 20, perms: 15, color: '#ff8e23' },
+            { name: 'Circular Inbox', file: 'feature-circular-inbox.md', scenarios: 95, happy: 35, edge: 30, error: 18, perms: 12, color: '#0064b4' },
+            { name: 'Negotiations', file: 'feature-negotiations.md', scenarios: 88, happy: 32, edge: 28, error: 16, perms: 12, color: '#f75f4e' },
+            { name: 'My Fleet', file: 'feature-my-fleet.md', scenarios: 75, happy: 28, edge: 24, error: 14, perms: 9, color: '#3cc86b' },
+            { name: 'My Entityes', file: 'feature-my-cargoes.md', scenarios: 72, happy: 26, edge: 24, error: 13, perms: 9, color: '#3cc86b' },
+            { name: 'Projects', file: 'feature-projects.md', scenarios: 68, happy: 25, edge: 22, error: 12, perms: 9, color: '#40a2ff' },
+            { name: 'Model Database', file: 'feature-vessel-database.md', scenarios: 65, happy: 24, edge: 20, error: 12, perms: 9, color: '#438a7e' },
+            { name: 'Distance Calculator', file: 'feature-distance-calculator.md', scenarios: 58, happy: 22, edge: 18, error: 10, perms: 8, color: '#ff8e23' },
+            { name: 'Multi Calculator', file: 'feature-multi-calculator.md', scenarios: 55, happy: 20, edge: 18, error: 10, perms: 7, color: '#ff8e23' },
+            { name: 'Authentication', file: 'feature-authentication.md', scenarios: 52, happy: 18, edge: 16, error: 12, perms: 6, color: '#f00046' },
+            { name: 'Fixtures', file: 'feature-fixtures.md', scenarios: 48, happy: 18, edge: 15, error: 9, perms: 6, color: '#0a93ed' },
+            { name: 'Company Management', file: 'feature-company-management.md', scenarios: 45, happy: 16, edge: 14, error: 9, perms: 6, color: '#40a2ff' },
+            { name: 'User Settings', file: 'feature-user-settings.md', scenarios: 42, happy: 15, edge: 14, error: 8, perms: 5, color: '#00467e' },
+            { name: 'Global Search', file: 'feature-search.md', scenarios: 40, happy: 15, edge: 13, error: 7, perms: 5, color: '#438a7e' },
+            { name: 'Subscription', file: 'feature-subscription.md', scenarios: 38, happy: 14, edge: 12, error: 7, perms: 5, color: '#40a2ff' },
+            { name: 'Port Database', file: 'feature-port-database.md', scenarios: 36, happy: 13, edge: 12, error: 6, perms: 5, color: '#438a7e' },
+            { name: 'Circular Stats', file: 'feature-circular-stats.md', scenarios: 35, happy: 13, edge: 11, error: 6, perms: 5, color: '#607d8b' },
+            { name: 'Time Charter Calc', file: 'feature-time-charter-calculator.md', scenarios: 34, happy: 12, edge: 11, error: 6, perms: 5, color: '#ff8e23' },
+            { name: 'Contacts', file: 'feature-contacts.md', scenarios: 32, happy: 12, edge: 10, error: 6, perms: 4, color: '#40a2ff' },
+            { name: 'Spotifind', file: 'feature-spotifind.md', scenarios: 30, happy: 11, edge: 10, error: 5, perms: 4, color: '#607d8b' },
+            { name: 'Competitors', file: 'feature-potential-competitors.md', scenarios: 28, happy: 10, edge: 9, error: 5, perms: 4, color: '#607d8b' },
+            { name: 'Dashboard', file: 'feature-dashboard.md', scenarios: 26, happy: 10, edge: 8, error: 4, perms: 4, color: '#0a93ed' },
+            { name: 'Workspace Switching', file: 'feature-workspace-switching.md', scenarios: 25, happy: 9, edge: 8, error: 4, perms: 4, color: '#40a2ff' },
+            { name: 'Notifications', file: 'feature-notifications.md', scenarios: 24, happy: 9, edge: 8, error: 4, perms: 3, color: '#40a2ff' },
+            { name: 'Map Visualization', file: 'feature-map-visualization.md', scenarios: 38, happy: 14, edge: 12, error: 7, perms: 5, color: '#0064b4' },
+            { name: 'Filter System', file: 'feature-filter-system.md', scenarios: 35, happy: 13, edge: 11, error: 6, perms: 5, color: '#0064b4' },
+            { name: 'Form Validation', file: 'feature-form-validation.md', scenarios: 42, happy: 15, edge: 14, error: 8, perms: 5, color: '#ff8e23' },
+            { name: 'Error Handling', file: 'feature-error-handling.md', scenarios: 28, happy: 8, edge: 8, error: 10, perms: 2, color: '#f00046' },
+            { name: 'Data Export', file: 'feature-data-export.md', scenarios: 22, happy: 8, edge: 7, error: 4, perms: 3, color: '#3cc86b' },
+            { name: 'Help Center', file: 'feature-help-center.md', scenarios: 18, happy: 7, edge: 6, error: 3, perms: 2, color: '#3cc86b' },
+            { name: 'Admin Backend', file: 'feature-admin-backend.md', scenarios: 45, happy: 16, edge: 14, error: 9, perms: 6, color: '#ffbf00' },
+            { name: 'Real-time', file: 'feature-realtime-infrastructure.md', scenarios: 20, happy: 7, edge: 7, error: 4, perms: 2, color: '#f75f4e' },
+            { name: 'Security', file: 'feature-security.md', scenarios: 35, happy: 10, edge: 10, error: 10, perms: 5, color: '#f00046' },
+            { name: 'Performance', file: 'feature-performance.md', scenarios: 15, happy: 5, edge: 5, error: 3, perms: 2, color: '#607d8b' }
+        ];
+
+        const maxScenarios = Math.max(...features.map(f => f.scenarios));
+
+        // Feature grid with links
+        const grid = document.getElementById('featureGrid');
+        features.forEach(f => {
+            const pct = (f.scenarios / maxScenarios) * 100;
+            const card = document.createElement('a');
+            card.href = '../spec/' + f.file;
+            card.className = 'feature-card';
+            card.innerHTML = `
+                <div class="feature-header">
+                    <span class="feature-name">${f.name}</span>
+                    <span class="feature-count">${f.scenarios}</span>
+                </div>
+                <div class="feature-bar">
+                    <div class="feature-fill" style="width: ${pct}%; background: linear-gradient(90deg, ${f.color}, ${f.color}88)"></div>
+                </div>
+                <div class="feature-breakdown">
+                    <div class="breakdown-item">
+                        <div class="breakdown-dot" style="background: #3cc86b"></div>
+                        <span>Happy: ${f.happy}</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="breakdown-dot" style="background: #ff8e23"></div>
+                        <span>Edge: ${f.edge}</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="breakdown-dot" style="background: #f00046"></div>
+                        <span>Error: ${f.error}</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="breakdown-dot" style="background: #0a93ed"></div>
+                        <span>Perms: ${f.perms}</span>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        // Get text color based on theme
+        const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+        const textColor = () => isDark() ? '#ffffff' : '#333333';
+
+        // Category chart
+        const categoryData = {
+            'Portfolio': features.filter(f => ['My Fleet', 'My Entityes', 'Projects', 'Fixtures'].includes(f.name)).reduce((s, f) => s + f.scenarios, 0),
+            'Market': features.filter(f => ['Circular Inbox', 'Circular Stats', 'Map Visualization', 'Filter System'].includes(f.name)).reduce((s, f) => s + f.scenarios, 0),
+            'Calculators': features.filter(f => f.name.includes('Calc')).reduce((s, f) => s + f.scenarios, 0),
+            'Negotiations': features.filter(f => f.name === 'Negotiations').reduce((s, f) => s + f.scenarios, 0),
+            'Database': features.filter(f => ['Model Database', 'Port Database', 'Global Search'].includes(f.name)).reduce((s, f) => s + f.scenarios, 0),
+            'Analytics': features.filter(f => ['Spotifind', 'Competitors'].includes(f.name)).reduce((s, f) => s + f.scenarios, 0),
+            'Settings': features.filter(f => ['User Settings', 'Company Management', 'Subscription', 'Contacts', 'Notifications'].includes(f.name)).reduce((s, f) => s + f.scenarios, 0),
+            'Infrastructure': features.filter(f => ['Authentication', 'Security', 'Real-time', 'Error Handling', 'Performance'].includes(f.name)).reduce((s, f) => s + f.scenarios, 0)
+        };
+
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(categoryData),
+                datasets: [{
+                    data: Object.values(categoryData),
+                    backgroundColor: ['#3cc86b', '#0064b4', '#ff8e23', '#f75f4e', '#438a7e', '#607d8b', '#40a2ff', '#f00046'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { color: textColor(), padding: 12, font: { size: 11 } } }
+                },
+                cutout: '55%'
+            }
+        });
+
+        // Types chart
+        const totals = features.reduce((acc, f) => {
+            acc.happy += f.happy;
+            acc.edge += f.edge;
+            acc.error += f.error;
+            acc.perms += f.perms;
+            return acc;
+        }, { happy: 0, edge: 0, error: 0, perms: 0 });
+
+        new Chart(document.getElementById('typesChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Happy Path', 'Edge Cases', 'Error Handling', 'Permissions'],
+                datasets: [{
+                    data: [totals.happy, totals.edge, totals.error, totals.perms],
+                    backgroundColor: ['#3cc86b', '#ff8e23', '#f00046', '#0a93ed'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { color: textColor(), padding: 12, font: { size: 11 } } }
+                }
+            }
+        });
+
+        // Top features chart
+        const top10 = [...features].sort((a, b) => b.scenarios - a.scenarios).slice(0, 10);
+        new Chart(document.getElementById('topFeaturesChart'), {
+            type: 'bar',
+            data: {
+                labels: top10.map(f => f.name),
+                datasets: [
+                    { label: 'Happy Path', data: top10.map(f => f.happy), backgroundColor: '#3cc86b', borderRadius: 4 },
+                    { label: 'Edge Cases', data: top10.map(f => f.edge), backgroundColor: '#ff8e23', borderRadius: 4 },
+                    { label: 'Error Handling', data: top10.map(f => f.error), backgroundColor: '#f00046', borderRadius: 4 },
+                    { label: 'Permissions', data: top10.map(f => f.perms), backgroundColor: '#0a93ed', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                scales: {
+                    x: { stacked: true, grid: { color: isDark() ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }, ticks: { color: textColor() } },
+                    y: { stacked: true, grid: { display: false }, ticks: { color: textColor() } }
+                },
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: textColor(), padding: 15 } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

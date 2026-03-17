@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Codebase Metrics</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .metrics-container { padding: 30px 40px; max-width: 1600px; margin: 0 auto; }
+        .stats-hero {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .hero-stat {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .hero-value { font-size: 32px; font-weight: 800; color: var(--color-button); }
+        .hero-label { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; margin-top: 5px; }
+        .section { margin-bottom: 40px; }
+        .section-title {
+            font-size: 16px; font-weight: 600; margin-bottom: 20px;
+            padding-bottom: 10px; border-bottom: 1px solid var(--color-border);
+            display: flex; align-items: center; gap: 10px;
+            color: var(--color-text);
+        }
+        .section-title::before {
+            content: ""; width: 4px; height: 18px;
+            background: var(--color-primary); border-radius: 2px;
+        }
+        .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; }
+        .chart-card {
+            background: var(--color-card-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .chart-card h3 { font-size: 14px; margin-bottom: 15px; color: var(--color-text); }
+        .chart-container { height: 280px; }
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 4px;
+        }
+        .heatmap-cell {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .heatmap-cell:hover { transform: scale(1.1); z-index: 10; }
+        .heatmap-legend {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+            font-size: 11px;
+            color: var(--color-text-secondary);
+        }
+        .heatmap-legend-item { display: flex; align-items: center; gap: 5px; }
+        .heatmap-legend-color { width: 12px; height: 12px; border-radius: 2px; }
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .metrics-table th, .metrics-table td {
+            padding: 10px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--color-border);
+            font-size: 12px;
+            color: var(--color-text);
+        }
+        .metrics-table th {
+            background: var(--color-card-bg);
+            color: var(--color-text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 10px;
+        }
+        .metrics-table tr:hover { background: var(--color-hover); }
+        .bar-inline {
+            height: 6px;
+            background: var(--color-hover);
+            border-radius: 3px;
+            overflow: hidden;
+            width: 100px;
+        }
+        .bar-fill { height: 100%; background: var(--color-button); border-radius: 3px; }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            background: var(--color-primary-bg);
+            color: var(--color-primary);
+        }
+        @media (max-width: 1200px) {
+            .stats-hero { grid-template-columns: repeat(3, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Codebase Metrics</h1>
+            <p>Code statistics, test coverage, and complexity analysis</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="metrics-container">
+        <div class="stats-hero">
+            <div class="hero-stat">
+                <div class="hero-value">4,849</div>
+                <div class="hero-label">Total Files</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-value">94K</div>
+                <div class="hero-label">Lines of Code</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-value">474</div>
+                <div class="hero-label">Test Files</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-value">799</div>
+                <div class="hero-label">Components</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-value">401</div>
+                <div class="hero-label">Custom Hooks</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-value">85+</div>
+                <div class="hero-label">Dependencies</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Code Distribution</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>File Types Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="fileTypesChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Code by Category</h3>
+                    <div class="chart-container">
+                        <canvas id="codeByCategory"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Test Coverage Heatmap</h2>
+            <div class="chart-card">
+                <h3>Tests per Feature Area (474 test files)</h3>
+                <div class="heatmap-grid" id="testHeatmap"></div>
+                <div class="heatmap-legend">
+                    <span>Test density:</span>
+                    <div class="heatmap-legend-item">
+                        <div class="heatmap-legend-color" style="background: #1a3a5c"></div>
+                        <span>Low (1-5)</span>
+                    </div>
+                    <div class="heatmap-legend-item">
+                        <div class="heatmap-legend-color" style="background: #2d6a8a"></div>
+                        <span>Medium (6-15)</span>
+                    </div>
+                    <div class="heatmap-legend-item">
+                        <div class="heatmap-legend-color" style="background: #4ecdc4"></div>
+                        <span>High (16-30)</span>
+                    </div>
+                    <div class="heatmap-legend-item">
+                        <div class="heatmap-legend-color" style="background: #2ecc71"></div>
+                        <span>Very High (30+)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">API & State Management</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>API Methods Distribution (204 endpoints)</h3>
+                    <div class="chart-container">
+                        <canvas id="apiMethodsChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>State Management Breakdown</h3>
+                    <div class="chart-container">
+                        <canvas id="stateChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Top Dependencies by Category</h2>
+            <div class="chart-card">
+                <table class="metrics-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Packages</th>
+                            <th>Key Libraries</th>
+                            <th>Usage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="tag">State</span></td>
+                            <td>4</td>
+                            <td>Redux Toolkit, React Query, Immer, Redux Persist</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 95%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">UI</span></td>
+                            <td>5</td>
+                            <td>Ant Design, Styled Components, React Spring, Lottie</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 90%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">Maps</span></td>
+                            <td>8</td>
+                            <td>Mapbox GL, deck.gl, Turf.js, Nebula.gl, Geolib</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 75%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">Forms</span></td>
+                            <td>5</td>
+                            <td>Formik, Yup, Zod, React Select, Phone Input</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 85%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">Charts</span></td>
+                            <td>3</td>
+                            <td>ECharts, Recharts, PapaParse</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 60%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">DnD</span></td>
+                            <td>3</td>
+                            <td>React DnD, dnd-kit (core, sortable)</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 45%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">Editor</span></td>
+                            <td>3</td>
+                            <td>Lexical, React Markdown</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 30%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">Real-time</span></td>
+                            <td>2</td>
+                            <td>Socket.io Client, TalkJS</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 40%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">Analytics</span></td>
+                            <td>3</td>
+                            <td>Sentry, Piwik Pro, Unleash</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 70%"></div></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag">Utils</span></td>
+                            <td>6</td>
+                            <td>Lodash, Day.js, Classnames, DOMPurify</td>
+                            <td><div class="bar-inline"><div class="bar-fill" style="width: 100%"></div></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Feature Flags (28 active)</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>Flag Categories</h3>
+                    <div class="chart-container">
+                        <canvas id="featureFlagsChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Backend Migration Progress</h3>
+                    <div class="chart-container">
+                        <canvas id="migrationChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test coverage heatmap
+        const testData = [
+            { name: 'Auth', tests: 12 }, { name: 'Dashboard', tests: 8 }, { name: 'Fleet', tests: 35 },
+            { name: 'Entityes', tests: 28 }, { name: 'Inbox', tests: 22 }, { name: 'Projects', tests: 18 },
+            { name: 'Calcs', tests: 45 }, { name: 'Nego', tests: 32 }, { name: 'Fixtures', tests: 15 },
+            { name: 'Search', tests: 10 }, { name: 'Model DB', tests: 25 }, { name: 'Port DB', tests: 20 },
+            { name: 'Settings', tests: 14 }, { name: 'Company', tests: 16 }, { name: 'Contacts', tests: 8 },
+            { name: 'Maps', tests: 38 }, { name: 'Forms', tests: 42 }, { name: 'Grids', tests: 28 },
+            { name: 'Utils', tests: 35 }, { name: 'Hooks', tests: 22 }, { name: 'Redux', tests: 18 },
+            { name: 'Queries', tests: 15 }, { name: 'API', tests: 25 }, { name: 'Filters', tests: 20 },
+            { name: 'Export', tests: 12 }, { name: 'Admin', tests: 8 }, { name: 'Notif', tests: 6 },
+            { name: 'Help', tests: 4 }, { name: 'Stats', tests: 16 }, { name: 'Spotif', tests: 10 }
+        ];
+
+        const heatmap = document.getElementById('testHeatmap');
+        testData.forEach(item => {
+            const cell = document.createElement('div');
+            cell.className = 'heatmap-cell';
+            let bg;
+            if (item.tests <= 5) bg = '#0064b4';
+            else if (item.tests <= 15) bg = '#0a93ed';
+            else if (item.tests <= 30) bg = '#40a2ff';
+            else bg = '#3cc86b';
+            cell.style.background = bg;
+            cell.style.color = '#fff';
+            cell.textContent = item.tests;
+            cell.title = `${item.name}: ${item.tests} tests`;
+            heatmap.appendChild(cell);
+        });
+
+        // File types chart
+        new Chart(document.getElementById('fileTypesChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['TSX Components', 'TypeScript', 'Tests', 'Styles', 'Config'],
+                datasets: [{
+                    data: [799, 2150, 474, 320, 106],
+                    backgroundColor: ['#0a93ed', '#0064b4', '#3cc86b', '#ffbf00', '#438a7e'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { color: '#888', padding: 15, font: { size: 11 } } }
+                },
+                cutout: '55%'
+            }
+        });
+
+        // Code by category
+        new Chart(document.getElementById('codeByCategory'), {
+            type: 'bar',
+            data: {
+                labels: ['Components', 'Screens', 'Hooks', 'Redux', 'Queries', 'Utils', 'API', 'Tests'],
+                datasets: [{
+                    label: 'Lines of Code',
+                    data: [24000, 18000, 8500, 4700, 5200, 3800, 12000, 17800],
+                    backgroundColor: '#0a93ed',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } },
+                    y: { grid: { display: false }, ticks: { color: '#888' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // API methods chart
+        new Chart(document.getElementById('apiMethodsChart'), {
+            type: 'pie',
+            data: {
+                labels: ['GET (53%)', 'POST (38%)', 'PUT (14%)', 'PATCH (8%)', 'DELETE (9%)'],
+                datasets: [{
+                    data: [89, 63, 24, 13, 15],
+                    backgroundColor: ['#0a93ed', '#0064b4', '#ffbf00', '#438a7e', '#f00046'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { color: '#888', padding: 12, font: { size: 11 } } }
+                }
+            }
+        });
+
+        // State management chart
+        new Chart(document.getElementById('stateChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Redux Slices', 'React Query Hooks', 'Zod Schemas', 'Context Providers'],
+                datasets: [{
+                    label: 'Count',
+                    data: [35, 110, 74, 12],
+                    backgroundColor: ['#0a93ed', '#ff8e23', '#3cc86b', '#ffbf00'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: '#888' } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // Feature flags chart
+        new Chart(document.getElementById('featureFlagsChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Backend Migration', 'UI/UX Features', 'Parser/Analytics'],
+                datasets: [{
+                    data: [14, 8, 6],
+                    backgroundColor: ['#0064b4', '#0a93ed', '#ffbf00'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#888', padding: 15 } }
+                },
+                cutout: '60%'
+            }
+        });
+
+        // Migration progress
+        new Chart(document.getElementById('migrationChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Auth', 'Fleet', 'Entityes', 'Circular', 'Calcs', 'Nego', 'Socket', 'Admin'],
+                datasets: [
+                    { label: 'Backend', data: [100, 60, 60, 70, 80, 40, 0, 95], backgroundColor: '#438a7e', borderRadius: 4 },
+                    { label: 'Node.js', data: [0, 40, 40, 30, 20, 60, 100, 5], backgroundColor: '#3cc86b', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true, grid: { display: false }, ticks: { color: '#888' } },
+                    y: { stacked: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888', callback: v => v + '%' } }
+                },
+                plugins: { legend: { position: 'bottom', labels: { color: '#888', padding: 15 } } }
+            }
+        });
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+        (function() {
+            const savedTheme = localStorage.getItem('theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+</body>
+</html>

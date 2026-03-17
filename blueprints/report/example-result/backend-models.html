@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Platform - Backend Data Models</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .header {
+            padding: 15px 40px;
+            background: var(--color-bg-card);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+        .header-left p {
+            color: var(--color-text-secondary);
+            margin-top: 3px;
+            font-size: 13px;
+        }
+        .header .nav-link {
+            position: static;
+            color: var(--color-button);
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .theme-toggle {
+            position: relative;
+            top: auto;
+            right: auto;
+        }
+        .theme-toggle .sun-icon { display: none; }
+        .theme-toggle .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle .moon-icon { display: none; }
+        .models-container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+        .sidebar {
+            width: 300px;
+            background: var(--color-bg-card);
+            border-right: 1px solid var(--color-border-light);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .sidebar h3 {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            margin-top: 20px;
+        }
+        .sidebar h3:first-child { margin-top: 0; }
+        .domain-group { margin-bottom: 20px; }
+        .domain-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .domain-item:hover { background: var(--color-bg-card-hover); }
+        .domain-item.selected { background: rgba(10, 147, 237, 0.2); }
+        .domain-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+        .domain-label { font-size: 13px; color: var(--color-text-primary); }
+        .model-count {
+            margin-left: auto;
+            background: var(--color-bg-card-hover);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: var(--color-text-secondary);
+        }
+        #diagram { flex: 1; overflow: hidden; }
+        .entity { cursor: pointer; }
+        .entity rect { stroke-width: 2px; transition: all 0.2s; }
+        .entity:hover rect { filter: brightness(1.1); }
+        .entity-header { font-size: 12px; font-weight: 600; fill: #fff; }
+        .entity-field { font-size: 10px; fill: var(--color-text-primary); }
+        .entity-pk { fill: #d4a800; }
+        .entity-fk { fill: var(--color-button); }
+        .entity-body { fill: #f8f9fa; stroke-width: 2px; }
+        [data-theme="dark"] .entity-body { fill: rgba(0,0,0,0.5); }
+        [data-theme="dark"] .entity-field { fill: rgba(255,255,255,0.8); }
+        [data-theme="dark"] .entity-pk { fill: #ffbf00; }
+        .relationship { stroke: var(--color-link); stroke-width: 1.5px; fill: none; }
+        .relationship.highlighted { stroke: var(--color-button); stroke-width: 3px; }
+        .tooltip {
+            background: var(--color-bg-card);
+            border: 1px solid var(--color-border);
+            box-shadow: var(--shadow-lg);
+        }
+        [data-theme="dark"] .tooltip {
+            background: var(--color-bg-sidebar);
+        }
+        .tooltip.visible { opacity: 1; }
+        .tooltip h4 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: var(--color-button);
+            border-bottom: 1px solid var(--color-border-light);
+            padding-bottom: 8px;
+        }
+        .tooltip .field-list { list-style: none; }
+        .tooltip .field-list li { font-size: 12px; padding: 4px 0; display: flex; justify-content: space-between; color: var(--color-text-primary); }
+        .tooltip .field-name { color: var(--color-text-primary); }
+        .tooltip .field-type { color: var(--color-text-muted); font-family: monospace; }
+        .tooltip .relations { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-border-light); }
+        .tooltip .relations strong { color: var(--color-text-secondary); font-size: 12px; }
+        .tooltip .relation-item { font-size: 11px; color: var(--color-button); padding: 3px 0; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--color-border-light);
+        }
+        .stat {
+            background: var(--color-bg-card-hover);
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .stat-value { font-size: 20px; font-weight: 700; color: var(--color-button); }
+        .stat-label { font-size: 10px; color: var(--color-text-muted); text-transform: uppercase; margin-top: 4px; }
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 5px;
+        }
+        .zoom-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--color-bg-card);
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            color: var(--color-text-primary);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .zoom-btn:hover { background: rgba(10, 147, 237, 0.3); border-color: var(--color-button); }
+    </style>
+</head>
+<body>
+    <script>
+        function getPreferredTheme() {
+            const stored = localStorage.getItem('sample-viz-theme');
+            if (stored) return stored;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('sample-viz-theme', theme);
+        }
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+        setTheme(getPreferredTheme());
+    </script>
+
+    <div class="header">
+        <div class="header-left">
+            <h1>Backend Data Models</h1>
+            <p>Entity-Relationship diagram of 35+ domain models</p>
+        </div>
+        <div class="header-right">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+            <a href="index.html" class="nav-link"><span>&#8592;</span> Back to Index</a>
+        </div>
+    </div>
+    <div class="models-container">
+        <div class="sidebar">
+            <h3>Model Domains</h3>
+            <div id="domains"></div>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value">35</div>
+                    <div class="stat-label">Models</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">48</div>
+                    <div class="stat-label">Relations</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">7</div>
+                    <div class="stat-label">Domains</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">200+</div>
+                    <div class="stat-label">Fields</div>
+                </div>
+            </div>
+        </div>
+        <div id="diagram"></div>
+        <div class="zoom-controls">
+            <button class="zoom-btn" onclick="zoomIn()">+</button>
+            <button class="zoom-btn" onclick="zoomOut()">-</button>
+            <button class="zoom-btn" onclick="resetZoom()">R</button>
+        </div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const domains = {
+            'User & Auth': {
+                color: '#f00046',
+                models: [
+                    { name: 'User', fields: ['id:PK', 'email', 'password', 'role', 'companyId:FK', 'createdAt'] },
+                    { name: 'Company', fields: ['id:PK', 'name', 'domain', 'subscriptionId:FK', 'settings'] },
+                    { name: 'Workspace', fields: ['id:PK', 'name', 'companyId:FK', 'isDefault', 'members'] },
+                    { name: 'UserRole', fields: ['id:PK', 'userId:FK', 'permissions[]', 'workspaceId:FK'] },
+                    { name: 'Session', fields: ['id:PK', 'userId:FK', 'token', 'refreshToken', 'expiresAt'] }
+                ]
+            },
+            'Portfolio': {
+                color: '#0a93ed',
+                models: [
+                    { name: 'Model', fields: ['id:PK', 'imo', 'name', 'dwt', 'type', 'workspaceId:FK', 'features'] },
+                    { name: 'Entity', fields: ['id:PK', 'commodity', 'quantity', 'laycanStart', 'laycanEnd', 'loadPort:FK', 'dischargePort:FK'] },
+                    { name: 'SubPortfolio', fields: ['id:PK', 'name', 'workspaceId:FK', 'type', 'vesselIds[]', 'cargoIds[]'] }
+                ]
+            },
+            'Projects': {
+                color: '#3cc86b',
+                models: [
+                    { name: 'Project', fields: ['id:PK', 'name', 'type', 'workspaceId:FK', 'status', 'createdBy:FK'] },
+                    { name: 'ProjectShortlist', fields: ['id:PK', 'projectId:FK', 'vesselId:FK', 'cargoId:FK', 'rating', 'notes'] },
+                    { name: 'VoyageCalculation', fields: ['id:PK', 'projectId:FK', 'vesselId:FK', 'cargoId:FK', 'timeline', 'costs', 'revenue'] },
+                    { name: 'DistanceCalculation', fields: ['id:PK', 'waypoints[]', 'constraints', 'totalDistance', 'ecaDistance'] }
+                ]
+            },
+            'Market': {
+                color: '#0064b4',
+                models: [
+                    { name: 'CircularOffer', fields: ['id:PK', 'type', 'sourceEmail', 'parsedData', 'vesselId:FK', 'cargoId:FK', 'receivedAt'] },
+                    { name: 'SubMarket', fields: ['id:PK', 'name', 'workspaceId:FK', 'filters', 'isDefault'] },
+                    { name: 'CircularStatistic', fields: ['id:PK', 'date', 'tradingArea', 'vesselType', 'count', 'avgRate'] }
+                ]
+            },
+            'Negotiations': {
+                color: '#ff8e23',
+                models: [
+                    { name: 'Negotiation', fields: ['id:PK', 'projectId:FK', 'status', 'phase', 'partyA:FK', 'partyB:FK', 'currentRound'] },
+                    { name: 'NegotiationRound', fields: ['id:PK', 'negotiationId:FK', 'roundNumber', 'submittedBy:FK', 'submittedAt'] },
+                    { name: 'NegotiationTerm', fields: ['id:PK', 'roundId:FK', 'type', 'key', 'value', 'status'] },
+                    { name: 'NegotiationSubject', fields: ['id:PK', 'negotiationId:FK', 'clause', 'deadline', 'status'] },
+                    { name: 'NegotiationTemplate', fields: ['id:PK', 'name', 'terms[]', 'companyId:FK', 'isGlobal'] },
+                    { name: 'Fixture', fields: ['id:PK', 'negotiationId:FK', 'vesselId:FK', 'cargoId:FK', 'terms', 'signedAt'] }
+                ]
+            },
+            'Database': {
+                color: '#438a7e',
+                models: [
+                    { name: 'ModelInfo', fields: ['id:PK', 'imo', 'name', 'dwt', 'built', 'flag', 'designType', 'features'] },
+                    { name: 'PortInfo', fields: ['id:PK', 'name', 'unlocode', 'country', 'coordinates', 'timezone', 'facilities'] },
+                    { name: 'TradingArea', fields: ['id:PK', 'name', 'polygon', 'parentId:FK'] },
+                    { name: 'AISModel', fields: ['id:PK', 'imo', 'position', 'speed', 'heading', 'destination', 'eta', 'updatedAt'] }
+                ]
+            },
+            'System': {
+                color: '#607d8b',
+                models: [
+                    { name: 'Notification', fields: ['id:PK', 'userId:FK', 'type', 'title', 'body', 'read', 'createdAt'] },
+                    { name: 'Contact', fields: ['id:PK', 'userId:FK', 'contactUserId:FK', 'status', 'createdAt'] },
+                    { name: 'Subscription', fields: ['id:PK', 'companyId:FK', 'plan', 'stripeId', 'validUntil'] },
+                    { name: 'Consent', fields: ['id:PK', 'userId:FK', 'contractType', 'version', 'acceptedAt'] },
+                    { name: 'ParserLog', fields: ['id:PK', 'emailId', 'status', 'parsed', 'errors', 'processedAt'] },
+                    { name: 'FeatureFlag', fields: ['id:PK', 'name', 'enabled', 'rules', 'variants'] }
+                ]
+            }
+        };
+
+        const relationships = [
+            { from: 'User', to: 'Company', label: 'belongs to' },
+            { from: 'User', to: 'Workspace', label: 'member of' },
+            { from: 'Workspace', to: 'Company', label: 'belongs to' },
+            { from: 'UserRole', to: 'User', label: 'assigned to' },
+            { from: 'UserRole', to: 'Workspace', label: 'scoped to' },
+            { from: 'Session', to: 'User', label: 'belongs to' },
+            { from: 'Model', to: 'Workspace', label: 'belongs to' },
+            { from: 'Entity', to: 'Workspace', label: 'belongs to' },
+            { from: 'Entity', to: 'PortInfo', label: 'load port' },
+            { from: 'Entity', to: 'PortInfo', label: 'discharge port' },
+            { from: 'SubPortfolio', to: 'Workspace', label: 'belongs to' },
+            { from: 'SubPortfolio', to: 'Model', label: 'contains' },
+            { from: 'SubPortfolio', to: 'Entity', label: 'contains' },
+            { from: 'Project', to: 'Workspace', label: 'belongs to' },
+            { from: 'Project', to: 'User', label: 'created by' },
+            { from: 'ProjectShortlist', to: 'Project', label: 'belongs to' },
+            { from: 'ProjectShortlist', to: 'Model', label: 'references' },
+            { from: 'ProjectShortlist', to: 'Entity', label: 'references' },
+            { from: 'VoyageCalculation', to: 'Project', label: 'belongs to' },
+            { from: 'VoyageCalculation', to: 'Model', label: 'uses' },
+            { from: 'VoyageCalculation', to: 'Entity', label: 'uses' },
+            { from: 'CircularOffer', to: 'Model', label: 'parsed vessel' },
+            { from: 'CircularOffer', to: 'Entity', label: 'parsed cargo' },
+            { from: 'SubMarket', to: 'Workspace', label: 'belongs to' },
+            { from: 'Negotiation', to: 'Project', label: 'from project' },
+            { from: 'Negotiation', to: 'User', label: 'party A' },
+            { from: 'Negotiation', to: 'User', label: 'party B' },
+            { from: 'NegotiationRound', to: 'Negotiation', label: 'belongs to' },
+            { from: 'NegotiationRound', to: 'User', label: 'submitted by' },
+            { from: 'NegotiationTerm', to: 'NegotiationRound', label: 'belongs to' },
+            { from: 'NegotiationSubject', to: 'Negotiation', label: 'belongs to' },
+            { from: 'NegotiationTemplate', to: 'Company', label: 'owned by' },
+            { from: 'Fixture', to: 'Negotiation', label: 'created from' },
+            { from: 'Fixture', to: 'Model', label: 'contracted vessel' },
+            { from: 'Fixture', to: 'Entity', label: 'contracted cargo' },
+            { from: 'TradingArea', to: 'TradingArea', label: 'parent' },
+            { from: 'Notification', to: 'User', label: 'sent to' },
+            { from: 'Contact', to: 'User', label: 'user' },
+            { from: 'Contact', to: 'User', label: 'contact' },
+            { from: 'Subscription', to: 'Company', label: 'belongs to' },
+            { from: 'Consent', to: 'User', label: 'accepted by' }
+        ];
+
+        // Build domain list
+        const domainsContainer = document.getElementById('domains');
+        Object.entries(domains).forEach(([name, data]) => {
+            const item = document.createElement('div');
+            item.className = 'domain-item';
+            item.innerHTML = `
+                <div class="domain-color" style="background: ${data.color}"></div>
+                <span class="domain-label">${name}</span>
+                <span class="model-count">${data.models.length}</span>
+            `;
+            item.onclick = () => highlightDomain(name);
+            domainsContainer.appendChild(item);
+        });
+
+        // Build entities and layout
+        const entities = [];
+        const entityMap = {};
+        let entityId = 0;
+
+        Object.entries(domains).forEach(([domain, data], domainIndex) => {
+            data.models.forEach((model, modelIndex) => {
+                const entity = {
+                    id: entityId++,
+                    name: model.name,
+                    fields: model.fields,
+                    domain,
+                    color: data.color,
+                    x: 150 + (domainIndex % 4) * 320,
+                    y: 100 + Math.floor(domainIndex / 4) * 400 + modelIndex * 140
+                };
+                entities.push(entity);
+                entityMap[model.name] = entity;
+            });
+        });
+
+        // Create SVG
+        const container = document.getElementById('diagram');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        const svg = d3.select('#diagram')
+            .append('svg')
+            .attr('width', width)
+            .attr('height', height);
+
+        const g = svg.append('g');
+
+        // Zoom behavior
+        const zoom = d3.zoom()
+            .scaleExtent([0.2, 2])
+            .on('zoom', (event) => g.attr('transform', event.transform));
+
+        svg.call(zoom);
+
+        // Create relationships
+        const links = g.append('g')
+            .selectAll('path')
+            .data(relationships.filter(r => entityMap[r.from] && entityMap[r.to]))
+            .enter()
+            .append('path')
+            .attr('class', 'relationship')
+            .attr('d', d => {
+                const source = entityMap[d.from];
+                const target = entityMap[d.to];
+                const midX = (source.x + target.x) / 2;
+                const midY = (source.y + target.y) / 2;
+                return `M ${source.x + 140} ${source.y + 30} Q ${midX} ${midY} ${target.x} ${target.y + 30}`;
+            })
+            .attr('marker-end', 'url(#arrow)');
+
+        // Arrow marker
+        svg.append('defs').append('marker')
+            .attr('id', 'arrow')
+            .attr('viewBox', '0 -5 10 10')
+            .attr('refX', 8)
+            .attr('refY', 0)
+            .attr('markerWidth', 6)
+            .attr('markerHeight', 6)
+            .attr('orient', 'auto')
+            .append('path')
+            .attr('d', 'M0,-5L10,0L0,5')
+            .attr('fill', 'rgba(255,255,255,0.3)');
+
+        // Create entity boxes
+        const entityGroups = g.append('g')
+            .selectAll('.entity')
+            .data(entities)
+            .enter()
+            .append('g')
+            .attr('class', 'entity')
+            .attr('transform', d => `translate(${d.x},${d.y})`)
+            .call(d3.drag()
+                .on('drag', function(event, d) {
+                    d.x = event.x;
+                    d.y = event.y;
+                    d3.select(this).attr('transform', `translate(${d.x},${d.y})`);
+                    updateLinks();
+                }));
+
+        entityGroups.append('rect')
+            .attr('class', 'entity-body')
+            .attr('width', 280)
+            .attr('height', d => 30 + d.fields.length * 18)
+            .attr('rx', 6)
+            .attr('stroke', d => d.color);
+
+        entityGroups.append('rect')
+            .attr('width', 280)
+            .attr('height', 26)
+            .attr('rx', 6)
+            .attr('fill', d => d.color);
+
+        entityGroups.append('text')
+            .attr('class', 'entity-header')
+            .attr('x', 140)
+            .attr('y', 17)
+            .attr('text-anchor', 'middle')
+            .text(d => d.name);
+
+        entityGroups.each(function(d) {
+            const group = d3.select(this);
+            d.fields.forEach((field, i) => {
+                const [name, type] = field.split(':');
+                const isPK = type === 'PK';
+                const isFK = type === 'FK';
+                group.append('text')
+                    .attr('class', `entity-field ${isPK ? 'entity-pk' : ''} ${isFK ? 'entity-fk' : ''}`)
+                    .attr('x', 12)
+                    .attr('y', 45 + i * 18)
+                    .text(`${isPK ? 'PK ' : ''}${isFK ? 'FK ' : ''}${name}`);
+            });
+        });
+
+        // Tooltip
+        const tooltip = document.getElementById('tooltip');
+
+        entityGroups.on('mouseover', function(event, d) {
+            const rels = relationships.filter(r => r.from === d.name || r.to === d.name);
+
+            tooltip.innerHTML = `
+                <h4>${d.name}</h4>
+                <ul class="field-list">
+                    ${d.fields.map(f => {
+                        const [name, type] = f.split(':');
+                        return `<li><span class="field-name">${name}</span><span class="field-type">${type || 'string'}</span></li>`;
+                    }).join('')}
+                </ul>
+                <div class="relations">
+                    <strong>Relations (${rels.length}):</strong>
+                    ${rels.map(r => `<div class="relation-item">${r.from === d.name ? '-> ' + r.to : '<- ' + r.from}: ${r.label}</div>`).join('')}
+                </div>
+            `;
+            tooltip.style.left = (event.pageX + 15) + 'px';
+            tooltip.style.top = (event.pageY + 15) + 'px';
+            tooltip.classList.add('visible');
+
+            // Highlight relationships
+            links.classed('highlighted', r => r.from === d.name || r.to === d.name);
+        });
+
+        entityGroups.on('mouseout', function() {
+            tooltip.classList.remove('visible');
+            links.classed('highlighted', false);
+        });
+
+        function updateLinks() {
+            links.attr('d', d => {
+                const source = entityMap[d.from];
+                const target = entityMap[d.to];
+                const midX = (source.x + target.x) / 2;
+                const midY = (source.y + target.y) / 2;
+                return `M ${source.x + 140} ${source.y + 30} Q ${midX} ${midY} ${target.x} ${target.y + 30}`;
+            });
+        }
+
+        function highlightDomain(name) {
+            document.querySelectorAll('.domain-item').forEach(item => {
+                item.classList.toggle('selected', item.querySelector('.domain-label').textContent === name);
+            });
+
+            entityGroups.style('opacity', d => d.domain === name ? 1 : 0.2);
+            links.style('opacity', d => {
+                const from = entityMap[d.from];
+                const to = entityMap[d.to];
+                return (from && from.domain === name) || (to && to.domain === name) ? 1 : 0.1;
+            });
+
+            setTimeout(() => {
+                entityGroups.style('opacity', 1);
+                links.style('opacity', 1);
+            }, 3000);
+        }
+
+        // Zoom controls
+        function zoomIn() {
+            svg.transition().call(zoom.scaleBy, 1.3);
+        }
+        function zoomOut() {
+            svg.transition().call(zoom.scaleBy, 0.7);
+        }
+        function resetZoom() {
+            svg.transition().call(zoom.transform, d3.zoomIdentity.translate(50, 50).scale(0.6));
+        }
+
+        // Initial zoom
+        svg.call(zoom.transform, d3.zoomIdentity.translate(50, 50).scale(0.6));
+    </script>
+</body>
+</html>
